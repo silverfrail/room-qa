@@ -468,16 +468,16 @@
 
   <script>
     // =========================================================================
-    // 1. PASTE YOUR FIREBASE CONFIG OBJECT HERE
+    // 1. FIREBASE CONFIG FOR PROJECT: room-qa
     // =========================================================================
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyDpKSmoJFA3AXgcqB0hlfg7v_3wMJFWihM",
+      authDomain: "room-qa.firebaseapp.com",
+      databaseURL: "https://room-qa-default-rtdb.firebaseio.com",
+      projectId: "room-qa",
+      storageBucket: "room-qa.firebasestorage.app",
+      messagingSenderId: "726385096815",
+      appId: "1:726385096815:web:34ff603fb2bf46fb15f59a"
     };
 
     // =========================================================================
@@ -506,7 +506,7 @@
       selectedQuestionId: null,
       guestQuestionIndex: 0,
       guestName: localStorage.getItem("rqa_guest_name") || "",
-      submittedMap: {}, // tracks local submissions per questionId
+      submittedMap: {},
       listenerRef: null
     };
 
@@ -528,7 +528,7 @@
     }
 
     function generateRoomCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // avoids confusing 0/O, 1/I
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let code = "";
       for (let i = 0; i < 4; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -684,7 +684,6 @@
       const rawQuestions = document.getElementById("initialQuestions").value.trim();
 
       let roomCode = generateRoomCode();
-      // Ensure room code isn't already taken
       let existing = await db.ref(`rooms/${roomCode}`).once("value");
       while (existing.exists()) {
         roomCode = generateRoomCode();
@@ -724,7 +723,6 @@
       await db.ref(`rooms/${roomCode}`).set(roomPayload);
       savePin(roomCode, pin);
 
-      // Update URL without full page reload
       window.history.replaceState({}, "", getHostUrl(roomCode));
       state.roomCode = roomCode;
       state.isHostMode = true;
@@ -776,7 +774,6 @@
         };
       });
 
-      // Keep meta/pin intact for security rule validation
       updates["meta/pin"] = state.pin;
       if (makeFirstActive && firstAddedId) {
         updates["meta/activeQuestionId"] = firstAddedId;
@@ -843,7 +840,6 @@
 
     function selectHostViewQuestion(qId) {
       state.selectedQuestionId = qId;
-      // In Host-Paced mode, clicking a question also pushes it live to guests
       if (!state.roomData?.meta?.settings?.selfPaced) {
         setActiveQuestion(qId);
       } else {
@@ -1109,7 +1105,6 @@
 
       app.innerHTML = `
         <div class="host-layout">
-          <!-- LEFT SIDEBAR: QR, SETTINGS & QUESTION MANAGEMENT -->
           <div>
             <div class="card" style="text-align:center;">
               <h3>Scan to Join</h3>
@@ -1201,7 +1196,6 @@
             </div>
           </div>
 
-          <!-- MAIN STAGE: CURRENT QUESTION & ANSWERS -->
           <div>
             ${!selectedQ ? `
               <div class="card" style="text-align:center; padding:48px 24px;">
@@ -1248,7 +1242,6 @@
         </div>
       `;
 
-      // Render QR Code cleanly after DOM update
       const qrEl = document.getElementById("qrcodeContainer");
       if (qrEl && typeof QRCode !== "undefined") {
         qrEl.innerHTML = "";
