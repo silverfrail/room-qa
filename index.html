@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Room Q&amp;A</title>
+  <!-- QR Code Generator Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase Compat SDKs (Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .narrow {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .badge.live {
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+    }
+
+    h3 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s, opacity 0.15s;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.85rem;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .host-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .host-layout,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-info strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .toggle-info span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Switch Styling */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #475569;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 10px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .room-code-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #93c5fd;
+    }
+
+    .question-item {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .question-item:hover {
+      border-color: #64748b;
+    }
+
+    .question-item.selected {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .question-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .answer-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      word-break: break-word;
+      animation: popIn 0.18s ease-out;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .answer-author {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+
+    .answer-text {
+      font-size: 1.05rem;
+      white-space: pre-wrap;
+    }
+
+    .hidden-mask {
+      text-align: center;
+      padding: 36px 20px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.6);
+      margin-top: 14px;
+    }
+
+    .hidden-mask .big-count {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--warning);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      z-index: 999;
+      font-size: 0.92rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .mt-1 { margin-top: 8px; }
+    .mt-2 { margin-top: 16px; }
+    .mt-3 { margin-top: 24px; }
+    .mb-1 { margin-bottom: 8px; }
+    .mb-2 { margin-bottom: 16px; }
+
+    .config-warning {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>Live Room Q&amp;A</span>
+        <span id="headerRoomBadge" class="badge hidden" style="display:none;"></span>
+      </div>
+      <div id="headerActions" class="row"></div>
+    </header>
+
+    <div id="configWarning" class="config-warning" style="display:none;">
+      <strong>Firebase Config Required:</strong> Open <code>index.html</code> and replace the placeholder <code>firebaseConfig</code> values with your project's configuration from the Firebase Console.
+    </div>
+
+    <main id="app"></main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. PASTE YOUR FIREBASE CONFIG OBJECT HERE
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // =========================================================================
+    // 2. FIREBASE INITIALIZATION & GLOBAL STATE
+    // =========================================================================
+    const isConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+    let db = null;
+
+    if (isConfigured) {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+    } else {
+      document.getElementById("configWarning").style.display = "block";
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get("room") || "").trim().toUpperCase();
+    const isHostParam = params.get("host") === "1";
+
+    const state = {
+      roomCode: urlRoom || "",
+      isHostMode: !urlRoom || isHostParam,
+      pin: "",
+      unlocked: false,
+      roomData: null,
+      selectedQuestionId: null,
+      guestQuestionIndex: 0,
+      guestName: localStorage.getItem("rqa_guest_name") || "",
+      submittedMap: {}, // tracks local submissions per questionId
+      listenerRef: null
+    };
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // avoids confusing 0/O, 1/I
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function getBaseUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    function getJoinUrl(roomCode) {
+      return `${getBaseUrl()}?room=${encodeURIComponent(roomCode)}`;
+    }
+
+    function getHostUrl(roomCode) {
+      return `${getBaseUrl()}?room=${encodeURIComponent(roomCode)}&host=1`;
+    }
+
+    function getSavedPin(roomCode) {
+      return localStorage.getItem(`rqa_pin_${roomCode}`) || "";
+    }
+
+    function savePin(roomCode, pin) {
+      localStorage.setItem(`rqa_pin_${roomCode}`, pin);
+    }
+
+    function clearSavedPin(roomCode) {
+      localStorage.removeItem(`rqa_pin_${roomCode}`);
+    }
+
+    function loadSubmittedMap(roomCode) {
+      try {
+        return JSON.parse(localStorage.getItem(`rqa_sub_${roomCode}`) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function markSubmittedLocal(roomCode, questionId) {
+      state.submittedMap[questionId] = (state.submittedMap[questionId] || 0) + 1;
+      localStorage.setItem(`rqa_sub_${roomCode}`, JSON.stringify(state.submittedMap));
+    }
+
+    function getOrderedQuestions(questionsObj) {
+      if (!questionsObj) return [];
+      return Object.entries(questionsObj)
+        .map(([id, q]) => ({ id, ...q }))
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    function updateHeader() {
+      const badge = document.getElementById("headerRoomBadge");
+      const actions = document.getElementById("headerActions");
+
+      if (state.roomCode) {
+        badge.style.display = "inline-flex";
+        badge.className = "badge live";
+        badge.textContent = `ROOM: ${state.roomCode}`;
+      } else {
+        badge.style.display = "none";
+      }
+
+      if (state.isHostMode && state.roomCode && state.unlocked) {
+        actions.innerHTML = `
+          <button class="btn btn-secondary btn-sm" onclick="copyJoinLink()">Copy Guest Link</button>
+          <button class="btn btn-secondary btn-sm" onclick="lockHost()">Lock Host</button>
+          <button class="btn btn-secondary btn-sm" onclick="exitToHome()">New / Switch Room</button>
+        `;
+      } else if (!state.isHostMode && state.roomCode) {
+        actions.innerHTML = `
+          <button class="btn btn-secondary btn-sm" onclick="switchToHostLogin()">Host Login</button>
+        `;
+      } else {
+        actions.innerHTML = "";
+      }
+    }
+
+    function copyJoinLink() {
+      const url = getJoinUrl(state.roomCode);
+      navigator.clipboard.writeText(url).then(() => showToast("Guest join link copied!"));
+    }
+
+    function exitToHome() {
+      if (state.listenerRef) state.listenerRef.off();
+      window.location.href = getBaseUrl();
+    }
+
+    function lockHost() {
+      clearSavedPin(state.roomCode);
+      state.pin = "";
+      state.unlocked = false;
+      render();
+      showToast("Host controls locked.");
+    }
+
+    function switchToHostLogin() {
+      window.location.href = getHostUrl(state.roomCode);
+    }
+
+    // =========================================================================
+    // 4. FIREBASE SUBSCRIPTION
+    // =========================================================================
+    function subscribeToRoom(roomCode) {
+      if (!db) return;
+      if (state.listenerRef) state.listenerRef.off();
+
+      state.submittedMap = loadSubmittedMap(roomCode);
+      const savedPin = getSavedPin(roomCode);
+      if (savedPin) {
+        state.pin = savedPin;
+      }
+
+      state.listenerRef = db.ref(`rooms/${roomCode}`);
+      state.listenerRef.on("value", (snapshot) => {
+        const val = snapshot.val();
+        state.roomData = val;
+
+        if (val && state.isHostMode && state.pin && val.meta && val.meta.pin === state.pin) {
+          state.unlocked = true;
+        }
+
+        if (val && val.questions) {
+          const ordered = getOrderedQuestions(val.questions);
+          if (!state.selectedQuestionId || !val.questions[state.selectedQuestionId]) {
+            state.selectedQuestionId = (val.meta && val.meta.activeQuestionId) || (ordered[0] && ordered[0].id) || null;
+          }
+          if (state.guestQuestionIndex >= ordered.length) {
+            state.guestQuestionIndex = Math.max(0, ordered.length - 1);
+          }
+        }
+
+        render();
+      });
+    }
+
+    // =========================================================================
+    // 5. HOST ACTIONS
+    // =========================================================================
+    async function createRoom(e) {
+      e.preventDefault();
+      if (!db) return showToast("Configure Firebase first.");
+
+      const pin = document.getElementById("createPin").value.trim();
+      if (pin.length < 4) {
+        return showToast("Please enter at least a 4-character Host PIN.");
+      }
+
+      const requireName = document.getElementById("optRequireName").checked;
+      const allowMultiple = document.getElementById("optAllowMultiple").checked;
+      const hideUntilReveal = document.getElementById("optHideUntilReveal").checked;
+      const selfPaced = document.getElementById("optSelfPaced").checked;
+      const rawQuestions = document.getElementById("initialQuestions").value.trim();
+
+      let roomCode = generateRoomCode();
+      // Ensure room code isn't already taken
+      let existing = await db.ref(`rooms/${roomCode}`).once("value");
+      while (existing.exists()) {
+        roomCode = generateRoomCode();
+        existing = await db.ref(`rooms/${roomCode}`).once("value");
+      }
+
+      const questionsObj = {};
+      let firstQuestionId = "";
+      if (rawQuestions) {
+        const lines = rawQuestions.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach((line, idx) => {
+          const qId = `q_${Date.now()}_${idx}`;
+          if (idx === 0) firstQuestionId = qId;
+          questionsObj[qId] = {
+            text: line,
+            order: idx + 1,
+            revealed: !hideUntilReveal
+          };
+        });
+      }
+
+      const roomPayload = {
+        meta: {
+          pin: pin,
+          createdAt: Date.now(),
+          activeQuestionId: firstQuestionId,
+          settings: {
+            requireName,
+            allowMultiple,
+            hideUntilReveal,
+            selfPaced
+          }
+        },
+        questions: questionsObj
+      };
+
+      await db.ref(`rooms/${roomCode}`).set(roomPayload);
+      savePin(roomCode, pin);
+
+      // Update URL without full page reload
+      window.history.replaceState({}, "", getHostUrl(roomCode));
+      state.roomCode = roomCode;
+      state.isHostMode = true;
+      state.pin = pin;
+      state.unlocked = true;
+      state.selectedQuestionId = firstQuestionId || null;
+
+      subscribeToRoom(roomCode);
+      showToast(`Room ${roomCode} created!`);
+    }
+
+    function unlockHostWithPin(e) {
+      e.preventDefault();
+      const entered = document.getElementById("unlockPinInput").value.trim();
+      if (!state.roomData || !state.roomData.meta) return;
+
+      if (entered === state.roomData.meta.pin) {
+        state.pin = entered;
+        state.unlocked = true;
+        savePin(state.roomCode, entered);
+        render();
+        showToast("Host unlocked!");
+      } else {
+        showToast("Incorrect PIN.");
+      }
+    }
+
+    async function addQuestionsToRoom(lines, makeFirstActive = true) {
+      if (!db || !state.roomCode || !state.unlocked) return;
+      const cleanLines = lines.map(l => l.trim()).filter(Boolean);
+      if (!cleanLines.length) return;
+
+      const currentQuestions = getOrderedQuestions(state.roomData?.questions);
+      let nextOrder = currentQuestions.length > 0
+        ? Math.max(...currentQuestions.map(q => q.order || 0)) + 1
+        : 1;
+
+      const hideUntilReveal = Boolean(state.roomData?.meta?.settings?.hideUntilReveal);
+      const updates = {};
+      let firstAddedId = null;
+
+      cleanLines.forEach((text, idx) => {
+        const qId = `q_${Date.now()}_${idx}`;
+        if (idx === 0) firstAddedId = qId;
+        updates[`questions/${qId}`] = {
+          text,
+          order: nextOrder++,
+          revealed: !hideUntilReveal
+        };
+      });
+
+      // Keep meta/pin intact for security rule validation
+      updates["meta/pin"] = state.pin;
+      if (makeFirstActive && firstAddedId) {
+        updates["meta/activeQuestionId"] = firstAddedId;
+        state.selectedQuestionId = firstAddedId;
+      }
+
+      await db.ref(`rooms/${state.roomCode}`).update(updates);
+      showToast(cleanLines.length === 1 ? "Question added!" : `${cleanLines.length} questions loaded!`);
+    }
+
+    async function handleQuickQuestion(e) {
+      e.preventDefault();
+      const input = document.getElementById("quickQuestionInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      await addQuestionsToRoom([text], true);
+    }
+
+    async function handleBulkDeckLoad() {
+      const textarea = document.getElementById("bulkDeckInput");
+      const raw = textarea.value.trim();
+      if (!raw) return showToast("Paste some questions or choose a file first.");
+
+      let lines = [];
+      if (raw.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            lines = parsed.map(item => typeof item === "string" ? item : (item.question || item.text || "")).filter(Boolean);
+          }
+        } catch {
+          return showToast("Invalid JSON array format.");
+        }
+      } else {
+        lines = raw.split(/\r?\n/);
+      }
+
+      textarea.value = "";
+      const hasActive = Boolean(state.roomData?.meta?.activeQuestionId);
+      await addQuestionsToRoom(lines, !hasActive);
+    }
+
+    function handleDeckFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("bulkDeckInput").value = e.target.result;
+        showToast(`Loaded "${file.name}" into deck box.`);
+      };
+      reader.readAsText(file);
+    }
+
+    async function setActiveQuestion(qId) {
+      if (!db || !state.unlocked) return;
+      state.selectedQuestionId = qId;
+      await db.ref(`rooms/${state.roomCode}/meta`).update({
+        pin: state.pin,
+        activeQuestionId: qId
+      });
+      render();
+    }
+
+    function selectHostViewQuestion(qId) {
+      state.selectedQuestionId = qId;
+      // In Host-Paced mode, clicking a question also pushes it live to guests
+      if (!state.roomData?.meta?.settings?.selfPaced) {
+        setActiveQuestion(qId);
+      } else {
+        render();
+      }
+    }
+
+    async function toggleRevealQuestion(qId, revealState) {
+      if (!db || !state.unlocked) return;
+      await db.ref(`rooms/${state.roomCode}`).update({
+        "meta/pin": state.pin,
+        [`questions/${qId}/revealed`]: revealState
+      });
+    }
+
+    async function revealAllQuestions() {
+      if (!db || !state.unlocked || !state.roomData?.questions) return;
+      const updates = { "meta/pin": state.pin };
+      Object.keys(state.roomData.questions).forEach(qId => {
+        updates[`questions/${qId}/revealed`] = true;
+      });
+      await db.ref(`rooms/${state.roomCode}`).update(updates);
+      showToast("All questions revealed!");
+    }
+
+    async function updateLiveSetting(settingKey, value) {
+      if (!db || !state.unlocked) return;
+      await db.ref(`rooms/${state.roomCode}/meta`).update({
+        pin: state.pin,
+        [`settings/${settingKey}`]: value
+      });
+      showToast("Session setting updated.");
+    }
+
+    function exportResultsJson() {
+      if (!state.roomData) return;
+      const exportObj = {
+        roomCode: state.roomCode,
+        exportedAt: new Date().toISOString(),
+        settings: state.roomData.meta?.settings || {},
+        results: getOrderedQuestions(state.roomData.questions).map(q => {
+          const ansObj = (state.roomData.answers && state.roomData.answers[q.id]) || {};
+          return {
+            question: q.text,
+            answers: Object.values(ansObj).sort((a, b) => a.timestamp - b.timestamp)
+          };
+        })
+      };
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `room-${state.roomCode}-results.json`;
+      a.click();
+    }
+
+    function exportResultsCsv() {
+      if (!state.roomData) return;
+      const rows = [["Question Order", "Question", "Participant Name", "Answer", "Timestamp"]];
+      getOrderedQuestions(state.roomData.questions).forEach(q => {
+        const ansObj = (state.roomData.answers && state.roomData.answers[q.id]) || {};
+        const list = Object.values(ansObj).sort((a, b) => a.timestamp - b.timestamp);
+        if (list.length === 0) {
+          rows.push([q.order, q.text, "", "(No answers)", ""]);
+        } else {
+          list.forEach(a => {
+            rows.push([
+              q.order,
+              q.text,
+              a.name || "Anonymous",
+              a.text,
+              new Date(a.timestamp).toISOString()
+            ]);
+          });
+        }
+      });
+
+      const csvContent = rows
+        .map(r => r.map(cell => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `room-${state.roomCode}-results.csv`;
+      a.click();
+    }
+
+    // =========================================================================
+    // 6. GUEST ACTIONS
+    // =========================================================================
+    function joinExistingRoomFromLanding(e) {
+      e.preventDefault();
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      if (!code) return showToast("Enter a room code.");
+      window.location.href = getJoinUrl(code);
+    }
+
+    async function submitGuestAnswer(e, questionId) {
+      e.preventDefault();
+      if (!db || !state.roomData) return;
+
+      const settings = state.roomData.meta?.settings || {};
+      const nameInput = document.getElementById("guestNameInput");
+      const answerInput = document.getElementById("guestAnswerInput");
+
+      const nameVal = nameInput ? nameInput.value.trim() : "";
+      const answerVal = answerInput.value.trim();
+
+      if (settings.requireName && !nameVal) {
+        return showToast("Please enter your name first.");
+      }
+      if (!answerVal) {
+        return showToast("Please type an answer before submitting.");
+      }
+      if (!settings.allowMultiple && (state.submittedMap[questionId] || 0) > 0) {
+        return showToast("You already submitted an answer for this question.");
+      }
+
+      if (nameVal) {
+        state.guestName = nameVal;
+        localStorage.setItem("rqa_guest_name", nameVal);
+      }
+
+      const payload = {
+        name: settings.requireName ? nameVal : (nameVal || "Anonymous"),
+        text: answerVal,
+        timestamp: Date.now()
+      };
+
+      await db.ref(`rooms/${state.roomCode}/answers/${questionId}`).push(payload);
+      markSubmittedLocal(state.roomCode, questionId);
+      answerInput.value = "";
+      showToast("Answer submitted!");
+      render();
+    }
+
+    function changeGuestQuestion(delta, total) {
+      state.guestQuestionIndex = Math.max(0, Math.min(total - 1, state.guestQuestionIndex + delta));
+      render();
+    }
+
+    // =========================================================================
+    // 7. VIEW RENDERERS
+    // =========================================================================
+    function renderLanding() {
+      const app = document.getElementById("app");
+      app.innerHTML = `
+        <div class="grid-2">
+          <div class="card">
+            <h2>Host a New Session</h2>
+            <p class="muted mb-2">Configure your room rules, generate a QR code, and collect live answers from everyone in the room.</p>
+            <form onsubmit="createRoom(event)">
+              <div class="mb-2">
+                <label for="createPin">Host PIN (protects Reveal &amp; Next controls)</label>
+                <input type="password" id="createPin" placeholder="e.g., 1234" minlength="4" required />
+              </div>
+
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Require Participant Name</strong>
+                  <span>Off = Anonymous submissions</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optRequireName" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Allow Multiple Answers</strong>
+                  <span>Off = One answer per person per question</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optAllowMultiple" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Hide Answers Until Reveal</strong>
+                  <span>Off = Answers appear on screen immediately</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optHideUntilReveal" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Self-Paced Mode</strong>
+                  <span>Off = Host controls active question for everyone</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optSelfPaced" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="mt-2 mb-2">
+                <label for="initialQuestions">Initial Questions (Optional — one per line, or add live later)</label>
+                <textarea id="initialQuestions" placeholder="What is your favorite movie?&#10;If you could teleport anywhere right now, where would you go?"></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-accent" style="width:100%;">Create Room &amp; Get QR Code</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Join an Existing Room</h2>
+            <p class="muted mb-2">Have a 4-character room code? Enter it below to jump straight to the participant answer screen.</p>
+            <form onsubmit="joinExistingRoomFromLanding(event)">
+              <div class="mb-2">
+                <label for="joinCodeInput">Room Code</label>
+                <input type="text" id="joinCodeInput" maxlength="6" placeholder="ABCD" style="text-transform:uppercase; font-size:1.25rem; letter-spacing:0.12em;" required />
+              </div>
+              <button type="submit" class="btn" style="width:100%;">Join Room</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHostPinPrompt() {
+      const app = document.getElementById("app");
+      app.innerHTML = `
+        <div class="narrow">
+          <div class="card">
+            <h2>Host Authentication Required</h2>
+            <p class="muted mb-2">Enter the Host PIN for room <strong>${escapeHtml(state.roomCode)}</strong> to unlock session controls.</p>
+            <form onsubmit="unlockHostWithPin(event)">
+              <div class="mb-2">
+                <label for="unlockPinInput">Host PIN</label>
+                <input type="password" id="unlockPinInput" placeholder="Enter PIN" required autofocus />
+              </div>
+              <div class="row">
+                <button type="submit" class="btn">Unlock Host View</button>
+                <a href="${getJoinUrl(state.roomCode)}" class="btn btn-secondary">Switch to Guest Screen</a>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHostDashboard() {
+      const app = document.getElementById("app");
+      const meta = state.roomData.meta || {};
+      const settings = meta.settings || {};
+      const questions = getOrderedQuestions(state.roomData.questions);
+      const answersRoot = state.roomData.answers || {};
+
+      const selectedQ = questions.find(q => q.id === state.selectedQuestionId) || questions[0] || null;
+      const selectedAnswersObj = selectedQ ? (answersRoot[selectedQ.id] || {}) : {};
+      const selectedAnswersList = Object.values(selectedAnswersObj).sort((a, b) => a.timestamp - b.timestamp);
+
+      const totalAnswersAllQuestions = Object.values(answersRoot).reduce(
+        (sum, qMap) => sum + Object.keys(qMap || {}).length,
+        0
+      );
+
+      app.innerHTML = `
+        <div class="host-layout">
+          <!-- LEFT SIDEBAR: QR, SETTINGS & QUESTION MANAGEMENT -->
+          <div>
+            <div class="card" style="text-align:center;">
+              <h3>Scan to Join</h3>
+              <div class="room-code-display">${escapeHtml(state.roomCode)}</div>
+              <div id="qrcodeContainer" class="qr-box"></div>
+              <div class="muted" style="font-size:0.8rem; word-break:break-all;">${escapeHtml(getJoinUrl(state.roomCode))}</div>
+            </div>
+
+            <div class="card">
+              <h3>Ask a Live Question</h3>
+              <form onsubmit="handleQuickQuestion(event)">
+                <div class="mb-1">
+                  <input type="text" id="quickQuestionInput" placeholder="Type a question and press Send..." required />
+                </div>
+                <button type="submit" class="btn btn-accent" style="width:100%;">Send Question Live</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Questions (${questions.length})</h3>
+              ${questions.length === 0 ? `<p class="muted">No questions added yet. Send one above or load a deck below.</p>` : ""}
+              <div>
+                ${questions.map(q => {
+                  const count = Object.keys(answersRoot[q.id] || {}).length;
+                  const isSelected = selectedQ && selectedQ.id === q.id;
+                  const isLiveActive = meta.activeQuestionId === q.id;
+                  return `
+                    <div class="question-item ${isSelected ? "selected" : ""}" onclick="selectHostViewQuestion('${q.id}')">
+                      <div class="question-item-header">
+                        <span>#${q.order} ${!settings.selfPaced && isLiveActive ? "• LIVE ON PHONES" : ""}</span>
+                        <span>${count} ans • ${q.revealed ? "Revealed" : "Hidden"}</span>
+                      </div>
+                      <div>${escapeHtml(q.text)}</div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+              ${questions.length > 0 && settings.hideUntilReveal ? `
+                <button class="btn btn-secondary btn-sm mt-1" style="width:100%;" onclick="revealAllQuestions()">Reveal All Questions</button>
+              ` : ""}
+            </div>
+
+            <div class="card">
+              <h3>Load Question Deck</h3>
+              <p class="muted mb-1" style="font-size:0.82rem;">Paste one question per line (or a JSON array), or upload a <code>.txt</code> / <code>.json</code> file.</p>
+              <input type="file" accept=".txt,.json" onchange="handleDeckFileUpload(event)" class="mb-1" style="font-size:0.85rem;" />
+              <textarea id="bulkDeckInput" placeholder="Question 1&#10;Question 2&#10;Question 3"></textarea>
+              <button class="btn btn-secondary mt-1" style="width:100%;" onclick="handleBulkDeckLoad()">Add Deck to Session</button>
+            </div>
+
+            <div class="card">
+              <h3>Live Session Rules</h3>
+              <div class="toggle-row">
+                <div class="toggle-info"><strong>Require Name</strong></div>
+                <label class="switch">
+                  <input type="checkbox" ${settings.requireName ? "checked" : ""} onchange="updateLiveSetting('requireName', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><strong>Multiple Answers</strong></div>
+                <label class="switch">
+                  <input type="checkbox" ${settings.allowMultiple ? "checked" : ""} onchange="updateLiveSetting('allowMultiple', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><strong>Hide Until Reveal</strong></div>
+                <label class="switch">
+                  <input type="checkbox" ${settings.hideUntilReveal ? "checked" : ""} onchange="updateLiveSetting('hideUntilReveal', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><strong>Self-Paced Mode</strong></div>
+                <label class="switch">
+                  <input type="checkbox" ${settings.selfPaced ? "checked" : ""} onchange="updateLiveSetting('selfPaced', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Export Results (${totalAnswersAllQuestions} total)</h3>
+              <div class="row">
+                <button class="btn btn-secondary btn-sm" onclick="exportResultsCsv()">Download CSV</button>
+                <button class="btn btn-secondary btn-sm" onclick="exportResultsJson()">Download JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MAIN STAGE: CURRENT QUESTION & ANSWERS -->
+          <div>
+            ${!selectedQ ? `
+              <div class="card" style="text-align:center; padding:48px 24px;">
+                <h2>Waiting for Your First Question</h2>
+                <p class="muted">Type a question on the left to push it straight to everyone's phones.</p>
+              </div>
+            ` : `
+              <div class="card">
+                <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+                  <span class="badge">Question #${selectedQ.order} of ${questions.length}</span>
+                  <div class="row">
+                    ${selectedQ.revealed
+                      ? `<button class="btn btn-secondary btn-sm" onclick="toggleRevealQuestion('${selectedQ.id}', false)">Hide Answers</button>`
+                      : `<button class="btn btn-accent btn-sm" onclick="toggleRevealQuestion('${selectedQ.id}', true)">Reveal Answers (${selectedAnswersList.length})</button>`
+                    }
+                  </div>
+                </div>
+
+                <h2 style="font-size:1.65rem; line-height:1.35; margin-bottom:16px;">${escapeHtml(selectedQ.text)}</h2>
+
+                ${!selectedQ.revealed ? `
+                  <div class="hidden-mask">
+                    <div class="big-count">${selectedAnswersList.length}</div>
+                    <div class="muted mb-2">${selectedAnswersList.length === 1 ? "answer received so far" : "answers received so far"}</div>
+                    <button class="btn btn-accent" onclick="toggleRevealQuestion('${selectedQ.id}', true)">Reveal Responses Now</button>
+                  </div>
+                ` : `
+                  ${selectedAnswersList.length === 0 ? `
+                    <p class="muted" style="padding:24px 0;">No answers submitted for this question yet...</p>
+                  ` : `
+                    <div class="answer-grid">
+                      ${selectedAnswersList.map(ans => `
+                        <div class="answer-card">
+                          <div class="answer-author">${escapeHtml(ans.name || "Anonymous")}</div>
+                          <div class="answer-text">${escapeHtml(ans.text)}</div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  `}
+                `}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      // Render QR Code cleanly after DOM update
+      const qrEl = document.getElementById("qrcodeContainer");
+      if (qrEl && typeof QRCode !== "undefined") {
+        qrEl.innerHTML = "";
+        new QRCode(qrEl, {
+          text: getJoinUrl(state.roomCode),
+          width: 170,
+          height: 170,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function renderGuestView() {
+      const app = document.getElementById("app");
+      const meta = state.roomData.meta || {};
+      const settings = meta.settings || {};
+      const questions = getOrderedQuestions(state.roomData.questions);
+
+      if (questions.length === 0) {
+        app.innerHTML = `
+          <div class="narrow">
+            <div class="card" style="text-align:center; padding:42px 20px;">
+              <h2>Connected to Room ${escapeHtml(state.roomCode)}</h2>
+              <p class="muted mt-1">Waiting for the host to post the first question...</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      let currentQ = null;
+      if (settings.selfPaced) {
+        currentQ = questions[state.guestQuestionIndex] || questions[0];
+      } else {
+        currentQ = questions.find(q => q.id === meta.activeQuestionId) || questions[0];
+      }
+
+      const submittedCount = state.submittedMap[currentQ.id] || 0;
+      const lockedOut = !settings.allowMultiple && submittedCount > 0;
+
+      app.innerHTML = `
+        <div class="narrow">
+          <div class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+              <span class="badge">
+                ${settings.selfPaced
+                  ? `Question ${state.guestQuestionIndex + 1} of ${questions.length}`
+                  : `Live Question #${currentQ.order}`}
+              </span>
+              <span class="muted" style="font-size:0.82rem;">
+                ${settings.allowMultiple ? "Multiple answers allowed" : "1 answer max"}
+              </span>
+            </div>
+
+            <h2 style="font-size:1.35rem; margin-bottom:18px;">${escapeHtml(currentQ.text)}</h2>
+
+            ${lockedOut ? `
+              <div style="padding:20px; border-radius:10px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.35); text-align:center;">
+                <strong>Answer Submitted!</strong>
+                <p class="muted mt-1">${settings.selfPaced ? "Use Next/Previous below to answer other questions." : "Waiting for the host to move to the next question."}</p>
+              </div>
+            ` : `
+              <form onsubmit="submitGuestAnswer(event, '${currentQ.id}')">
+                ${settings.requireName ? `
+                  <div class="mb-2">
+                    <label for="guestNameInput">Your Name (Required)</label>
+                    <input type="text" id="guestNameInput" value="${escapeHtml(state.guestName)}" placeholder="Enter your name" required />
+                  </div>
+                ` : `
+                  <div class="mb-2">
+                    <label for="guestNameInput">Your Name (Optional — leave blank for Anonymous)</label>
+                    <input type="text" id="guestNameInput" value="${escapeHtml(state.guestName)}" placeholder="Anonymous" />
+                  </div>
+                `}
+
+                <div class="mb-2">
+                  <label for="guestAnswerInput">Your Answer</label>
+                  <textarea id="guestAnswerInput" placeholder="Type your response here..." maxlength="1000" required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-accent" style="width:100%;">
+                  ${submittedCount > 0 ? "Submit Another Answer" : "Submit Answer"}
+                </button>
+              </form>
+            `}
+
+            ${settings.selfPaced ? `
+              <div class="row mt-3" style="justify-content:space-between;">
+                <button class="btn btn-secondary" ${state.guestQuestionIndex === 0 ? "disabled" : ""} onclick="changeGuestQuestion(-1, ${questions.length})">&larr; Previous</button>
+                <button class="btn btn-secondary" ${state.guestQuestionIndex >= questions.length - 1 ? "disabled" : ""} onclick="changeGuestQuestion(1, ${questions.length})">Next &rarr;</button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateHeader();
+      const app = document.getElementById("app");
+
+      if (!state.roomCode) {
+        return renderLanding();
+      }
+
+      if (!state.roomData) {
+        app.innerHTML = `
+          <div class="narrow">
+            <div class="card" style="text-align:center;">
+              <h2>Connecting to Room ${escapeHtml(state.roomCode)}...</h2>
+              <p class="muted mt-1">If this room doesn't exist, check the room code and try again.</p>
+              <button class="btn btn-secondary mt-2" onclick="exitToHome()">Back to Home</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.isHostMode) {
+        if (!state.unlocked) {
+          return renderHostPinPrompt();
+        }
+        return renderHostDashboard();
+      }
+
+      return renderGuestView();
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP
+    // =========================================================================
+    if (state.roomCode && isConfigured) {
+      subscribeToRoom(state.roomCode);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
