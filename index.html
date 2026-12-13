@@ -267,7 +267,6 @@
       color: var(--muted);
     }
 
-    /* Switch Styling */
     .switch {
       position: relative;
       display: inline-block;
@@ -554,6 +553,8 @@
     const urlRoom = (params.get("room") || "").trim().toUpperCase();
     const isHostParam = params.get("host") === "1";
 
+    const sessionId = `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
     const state = {
       roomCode: urlRoom || "",
       isHostMode: !urlRoom || isHostParam,
@@ -566,11 +567,13 @@
       guestName: localStorage.getItem("rqa_guest_name") || "",
       submittedMap: {},
       lastSubmitAt: 0,
-      listenerRef: null
+      listenerRef: null,
+      presenceRef: null,
+      connRef: null
     };
 
     // =========================================================================
-    // 3. UTILITIES
+    // 3. UTILITIES & LIVE PRESENCE
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -639,6 +642,40 @@
         .sort((a, b) => (a.order || 0) - (b.order || 0));
     }
 
+    function teardownPresence() {
+      if (state.connRef) {
+        state.connRef.off();
+        state.connRef = null;
+      }
+      if (state.presenceRef) {
+        state.presenceRef.remove().catch(() => {});
+        state.presenceRef = null;
+      }
+    }
+
+    function setupPresence(roomCode, role) {
+      if (!db || !roomCode) return;
+      const targetPath = `rooms/${roomCode}/presence/${role}/${sessionId}`;
+      if (state.presenceRef && state.presenceRef.toString().endsWith(targetPath)) {
+        return; // already registered for this role
+      }
+      teardownPresence();
+
+      const pRef = db.ref(targetPath);
+      const cRef = db.ref(".info/connected");
+      state.presenceRef = pRef;
+      state.connRef = cRef;
+
+      cRef.on("value", (snap) => {
+        if (snap.val() === true) {
+          pRef.onDisconnect().remove();
+          pRef.set({
+            joinedAt: firebase.database.ServerValue.TIMESTAMP
+          }).catch(() => {});
+        }
+      });
+    }
+
     function updateHeader() {
       const badge = document.getElementById("headerRoomBadge");
       const actions = document.getElementById("headerActions");
@@ -680,11 +717,13 @@
     }
 
     function exitToHome() {
+      teardownPresence();
       if (state.listenerRef) state.listenerRef.off();
       window.location.href = getBaseUrl();
     }
 
     function lockHost() {
+      teardownPresence();
       clearSavedPin(state.roomCode);
       state.pin = "";
       state.unlocked = false;
@@ -694,6 +733,7 @@
     }
 
     function switchToHostLogin() {
+      teardownPresence();
       window.location.href = getHostUrl(state.roomCode);
     }
 
@@ -715,11 +755,25 @@
         const val = snapshot.val();
         state.roomData = val;
 
-        if (val && state.isHostMode && state.pin && val.meta && val.meta.pin === state.pin) {
+        if (!val) {
+          teardownPresence();
+          render();
+          return;
+        }
+
+        if (state.isHostMode && state.pin && val.meta && val.meta.pin === state.pin) {
           state.unlocked = true;
         }
 
-        if (val && val.questions) {
+        if (state.isHostMode) {
+          if (state.unlocked) {
+            setupPresence(roomCode, "hosts");
+          }
+        } else {
+          setupPresence(roomCode, "guests");
+        }
+
+        if (val.questions) {
           const ordered = getOrderedQuestions(val.questions);
           if (!state.selectedQuestionId || !val.questions[state.selectedQuestionId]) {
             state.selectedQuestionId = (val.meta && val.meta.activeQuestionId) || (ordered[0] && ordered[0].id) || null;
@@ -813,6 +867,7 @@
         state.pin = entered;
         state.unlocked = true;
         savePin(state.roomCode, entered);
+        setupPresence(state.roomCode, "hosts");
         render();
         showToast("Host unlocked!");
       } else {
@@ -979,6 +1034,7 @@
       if (!db || !state.unlocked) return;
       if (!window.confirm(`Permanently delete room ${state.roomCode} and all its questions/answers?`)) return;
 
+      teardownPresence();
       await db.ref(`rooms/${state.roomCode}`).update({
         "meta/pin": state.pin
       });
@@ -1240,6 +1296,9 @@
       const settings = meta.settings || {};
       const questions = getOrderedQuestions(state.roomData.questions);
       const answersRoot = state.roomData.answers || {};
+      const presence = state.roomData.presence || {};
+      const onlineHosts = Object.keys(presence.hosts || {}).length;
+      const onlineGuests = Object.keys(presence.guests || {}).length;
 
       const selectedIdx = questions.findIndex(q => q.id === state.selectedQuestionId);
       const selectedQ = selectedIdx !== -1 ? questions[selectedIdx] : (questions[0] || null);
@@ -1256,13 +1315,16 @@
       app.innerHTML = `
         <div class="host-layout ${state.projectorMode ? "projector" : ""}">
           ${state.projectorMode ? "" : `
-          <!-- LEFT SIDEBAR: QR, SETTINGS & QUESTION MANAGEMENT -->
           <div>
             <div class="card" style="text-align:center;">
               <h3>Scan to Join</h3>
               <div class="room-code-display">${escapeHtml(state.roomCode)}</div>
               <div id="qrcodeContainer" class="qr-box"></div>
               <div class="muted" style="font-size:0.8rem; word-break:break-all;">${escapeHtml(getJoinUrl(state.roomCode))}</div>
+              <div class="row mt-1" style="justify-content:center;">
+                <span class="badge">${onlineHosts} Host${onlineHosts === 1 ? "" : "s"}</span>
+                <span class="badge live">${onlineGuests} Guest${onlineGuests === 1 ? "" : "s"}</span>
+              </div>
             </div>
 
             <div class="card">
@@ -1355,7 +1417,6 @@
           </div>
           `}
 
-          <!-- MAIN STAGE: CURRENT QUESTION & ANSWERS -->
           <div>
             ${state.projectorMode ? `
               <div class="projector-header-banner">
