@@ -43,7 +43,7 @@
     }
 
     .container {
-      max-width: 1080px;
+      max-width: 1180px;
       margin: 0 auto;
     }
 
@@ -105,7 +105,7 @@
     }
 
     h3 {
-      font-size: 1rem;
+      font-size: 0.95rem;
       margin-bottom: 10px;
       color: var(--muted);
       text-transform: uppercase;
@@ -172,7 +172,7 @@
     }
 
     .btn:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -209,10 +209,15 @@
       font-size: 0.85rem;
     }
 
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
     }
 
@@ -224,9 +229,13 @@
 
     .host-layout {
       display: grid;
-      grid-template-columns: 350px 1fr;
+      grid-template-columns: 360px 1fr;
       gap: 20px;
       align-items: start;
+    }
+
+    .host-layout.projector {
+      grid-template-columns: 1fr;
     }
 
     @media (max-width: 860px) {
@@ -312,6 +321,11 @@
       margin: 10px 0;
     }
 
+    .qr-box.mini {
+      padding: 8px;
+      margin: 0;
+    }
+
     .room-code-display {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 2rem;
@@ -349,20 +363,37 @@
       color: var(--muted);
     }
 
+    .question-item-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(51, 65, 85, 0.6);
+    }
+
     .answer-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 14px;
       margin-top: 14px;
+    }
+
+    .projector .answer-grid {
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
     }
 
     .answer-card {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px;
+      padding: 16px;
       word-break: break-word;
       animation: popIn 0.18s ease-out;
+    }
+
+    .projector .answer-card {
+      padding: 20px;
     }
 
     @keyframes popIn {
@@ -377,7 +408,7 @@
     }
 
     .answer-author {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: #93c5fd;
       margin-bottom: 6px;
@@ -388,9 +419,35 @@
       white-space: pre-wrap;
     }
 
+    .projector .answer-text {
+      font-size: 1.3rem;
+    }
+
+    .stage-title {
+      font-size: 1.65rem;
+      line-height: 1.35;
+      margin-bottom: 16px;
+    }
+
+    .projector .stage-title {
+      font-size: 2.3rem;
+    }
+
+    .projector-header-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 14px 18px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+
     .hidden-mask {
       text-align: center;
-      padding: 36px 20px;
+      padding: 42px 20px;
       border: 2px dashed var(--border);
       border-radius: 12px;
       background: rgba(15, 23, 42, 0.6);
@@ -398,7 +455,7 @@
     }
 
     .hidden-mask .big-count {
-      font-size: 2.6rem;
+      font-size: 3rem;
       font-weight: 800;
       color: var(--warning);
     }
@@ -452,7 +509,7 @@
     <header class="topbar">
       <div class="brand">
         <span>Live Room Q&amp;A</span>
-        <span id="headerRoomBadge" class="badge hidden" style="display:none;"></span>
+        <span id="headerRoomBadge" class="badge" style="display:none;"></span>
       </div>
       <div id="headerActions" class="row"></div>
     </header>
@@ -502,11 +559,13 @@
       isHostMode: !urlRoom || isHostParam,
       pin: "",
       unlocked: false,
+      projectorMode: false,
       roomData: null,
       selectedQuestionId: null,
       guestQuestionIndex: 0,
       guestName: localStorage.getItem("rqa_guest_name") || "",
       submittedMap: {},
+      lastSubmitAt: 0,
       listenerRef: null
     };
 
@@ -594,6 +653,9 @@
 
       if (state.isHostMode && state.roomCode && state.unlocked) {
         actions.innerHTML = `
+          <button class="btn ${state.projectorMode ? "btn-accent" : "btn-secondary"} btn-sm" onclick="toggleProjectorMode()">
+            ${state.projectorMode ? "Exit Projector View" : "Projector View"}
+          </button>
           <button class="btn btn-secondary btn-sm" onclick="copyJoinLink()">Copy Guest Link</button>
           <button class="btn btn-secondary btn-sm" onclick="lockHost()">Lock Host</button>
           <button class="btn btn-secondary btn-sm" onclick="exitToHome()">New / Switch Room</button>
@@ -605,6 +667,11 @@
       } else {
         actions.innerHTML = "";
       }
+    }
+
+    function toggleProjectorMode() {
+      state.projectorMode = !state.projectorMode;
+      render();
     }
 
     function copyJoinLink() {
@@ -621,6 +688,7 @@
       clearSavedPin(state.roomCode);
       state.pin = "";
       state.unlocked = false;
+      state.projectorMode = false;
       render();
       showToast("Host controls locked.");
     }
@@ -659,6 +727,8 @@
           if (state.guestQuestionIndex >= ordered.length) {
             state.guestQuestionIndex = Math.max(0, ordered.length - 1);
           }
+        } else {
+          state.selectedQuestionId = null;
         }
 
         render();
@@ -847,6 +917,77 @@
       }
     }
 
+    function stepHostQuestion(delta) {
+      const questions = getOrderedQuestions(state.roomData?.questions);
+      if (!questions.length) return;
+      const currentIdx = questions.findIndex(q => q.id === state.selectedQuestionId);
+      const nextIdx = Math.max(0, Math.min(questions.length - 1, (currentIdx === -1 ? 0 : currentIdx) + delta));
+      selectHostViewQuestion(questions[nextIdx].id);
+    }
+
+    async function editQuestionText(event, qId) {
+      event.stopPropagation();
+      const current = state.roomData?.questions?.[qId];
+      if (!current) return;
+      const updated = window.prompt("Edit question text:", current.text);
+      if (updated === null) return;
+      const trimmed = updated.trim();
+      if (!trimmed || trimmed === current.text) return;
+
+      await db.ref(`rooms/${state.roomCode}`).update({
+        "meta/pin": state.pin,
+        [`questions/${qId}/text`]: trimmed
+      });
+      showToast("Question updated.");
+    }
+
+    async function deleteQuestion(event, qId) {
+      event.stopPropagation();
+      if (!window.confirm("Delete this question and its answers?")) return;
+
+      const remaining = getOrderedQuestions(state.roomData?.questions).filter(q => q.id !== qId);
+      const nextActive = remaining[0] ? remaining[0].id : "";
+
+      const updates = {
+        "meta/pin": state.pin,
+        [`questions/${qId}`]: null,
+        [`answers/${qId}`]: null
+      };
+      if (state.roomData?.meta?.activeQuestionId === qId) {
+        updates["meta/activeQuestionId"] = nextActive;
+      }
+      if (state.selectedQuestionId === qId) {
+        state.selectedQuestionId = nextActive || null;
+      }
+
+      await db.ref(`rooms/${state.roomCode}`).update(updates);
+      showToast("Question deleted.");
+    }
+
+    async function clearQuestionAnswers(qId) {
+      if (!db || !state.unlocked) return;
+      if (!window.confirm("Clear all submitted answers for this question?")) return;
+
+      await db.ref(`rooms/${state.roomCode}`).update({
+        "meta/pin": state.pin,
+        [`answers/${qId}`]: null
+      });
+      showToast("Answers cleared for this question.");
+    }
+
+    async function deleteCurrentRoom() {
+      if (!db || !state.unlocked) return;
+      if (!window.confirm(`Permanently delete room ${state.roomCode} and all its questions/answers?`)) return;
+
+      await db.ref(`rooms/${state.roomCode}`).update({
+        "meta/pin": state.pin
+      });
+      await db.ref(`rooms/${state.roomCode}`).remove();
+      clearSavedPin(state.roomCode);
+      showToast("Room deleted.");
+      exitToHome();
+    }
+
     async function toggleRevealQuestion(qId, revealState) {
       if (!db || !state.unlocked) return;
       await db.ref(`rooms/${state.roomCode}`).update({
@@ -941,6 +1082,11 @@
       e.preventDefault();
       if (!db || !state.roomData) return;
 
+      const now = Date.now();
+      if (now - state.lastSubmitAt < 3000) {
+        return showToast("Please wait a moment before submitting again.");
+      }
+
       const settings = state.roomData.meta?.settings || {};
       const nameInput = document.getElementById("guestNameInput");
       const answerInput = document.getElementById("guestAnswerInput");
@@ -966,10 +1112,11 @@
       const payload = {
         name: settings.requireName ? nameVal : (nameVal || "Anonymous"),
         text: answerVal,
-        timestamp: Date.now()
+        timestamp: now
       };
 
       await db.ref(`rooms/${state.roomCode}/answers/${questionId}`).push(payload);
+      state.lastSubmitAt = now;
       markSubmittedLocal(state.roomCode, questionId);
       answerInput.value = "";
       showToast("Answer submitted!");
@@ -1094,7 +1241,10 @@
       const questions = getOrderedQuestions(state.roomData.questions);
       const answersRoot = state.roomData.answers || {};
 
-      const selectedQ = questions.find(q => q.id === state.selectedQuestionId) || questions[0] || null;
+      const selectedIdx = questions.findIndex(q => q.id === state.selectedQuestionId);
+      const selectedQ = selectedIdx !== -1 ? questions[selectedIdx] : (questions[0] || null);
+      const activeIndex = selectedQ ? questions.findIndex(q => q.id === selectedQ.id) : -1;
+
       const selectedAnswersObj = selectedQ ? (answersRoot[selectedQ.id] || {}) : {};
       const selectedAnswersList = Object.values(selectedAnswersObj).sort((a, b) => a.timestamp - b.timestamp);
 
@@ -1104,7 +1254,9 @@
       );
 
       app.innerHTML = `
-        <div class="host-layout">
+        <div class="host-layout ${state.projectorMode ? "projector" : ""}">
+          ${state.projectorMode ? "" : `
+          <!-- LEFT SIDEBAR: QR, SETTINGS & QUESTION MANAGEMENT -->
           <div>
             <div class="card" style="text-align:center;">
               <h3>Scan to Join</h3>
@@ -1127,17 +1279,21 @@
               <h3>Questions (${questions.length})</h3>
               ${questions.length === 0 ? `<p class="muted">No questions added yet. Send one above or load a deck below.</p>` : ""}
               <div>
-                ${questions.map(q => {
+                ${questions.map((q, idx) => {
                   const count = Object.keys(answersRoot[q.id] || {}).length;
                   const isSelected = selectedQ && selectedQ.id === q.id;
                   const isLiveActive = meta.activeQuestionId === q.id;
                   return `
                     <div class="question-item ${isSelected ? "selected" : ""}" onclick="selectHostViewQuestion('${q.id}')">
                       <div class="question-item-header">
-                        <span>#${q.order} ${!settings.selfPaced && isLiveActive ? "• LIVE ON PHONES" : ""}</span>
+                        <span>#${idx + 1} ${!settings.selfPaced && isLiveActive ? "• LIVE ON PHONES" : ""}</span>
                         <span>${count} ans • ${q.revealed ? "Revealed" : "Hidden"}</span>
                       </div>
                       <div>${escapeHtml(q.text)}</div>
+                      <div class="question-item-actions">
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="editQuestionText(event, '${q.id}')">Edit</button>
+                        <button type="button" class="btn btn-danger btn-xs" onclick="deleteQuestion(event, '${q.id}')">Delete</button>
+                      </div>
                     </div>
                   `;
                 }).join("")}
@@ -1188,15 +1344,29 @@
             </div>
 
             <div class="card">
-              <h3>Export Results (${totalAnswersAllQuestions} total)</h3>
-              <div class="row">
+              <h3>Export &amp; Session Cleanup</h3>
+              <p class="muted mb-1" style="font-size:0.82rem;">${totalAnswersAllQuestions} total answers recorded in this room.</p>
+              <div class="row mb-2">
                 <button class="btn btn-secondary btn-sm" onclick="exportResultsCsv()">Download CSV</button>
                 <button class="btn btn-secondary btn-sm" onclick="exportResultsJson()">Download JSON</button>
               </div>
+              <button class="btn btn-danger btn-sm" style="width:100%;" onclick="deleteCurrentRoom()">Delete Room Permanently</button>
             </div>
           </div>
+          `}
 
+          <!-- MAIN STAGE: CURRENT QUESTION & ANSWERS -->
           <div>
+            ${state.projectorMode ? `
+              <div class="projector-header-banner">
+                <div>
+                  <div class="muted" style="font-size:0.85rem;">JOIN AT <strong>${escapeHtml(getBaseUrl())}</strong> WITH CODE</div>
+                  <div class="room-code-display" style="font-size:2.4rem;">${escapeHtml(state.roomCode)}</div>
+                </div>
+                <div id="qrcodeContainer" class="qr-box mini"></div>
+              </div>
+            ` : ""}
+
             ${!selectedQ ? `
               <div class="card" style="text-align:center; padding:48px 24px;">
                 <h2>Waiting for Your First Question</h2>
@@ -1204,9 +1374,18 @@
               </div>
             ` : `
               <div class="card">
-                <div class="row" style="justify-content:space-between; margin-bottom:12px;">
-                  <span class="badge">Question #${selectedQ.order} of ${questions.length}</span>
+                <div class="row" style="justify-content:space-between; margin-bottom:14px;">
                   <div class="row">
+                    <span class="badge">Question ${activeIndex + 1} of ${questions.length}</span>
+                    ${questions.length > 1 ? `
+                      <button class="btn btn-secondary btn-sm" ${activeIndex <= 0 ? "disabled" : ""} onclick="stepHostQuestion(-1)">&larr; Prev</button>
+                      <button class="btn btn-secondary btn-sm" ${activeIndex >= questions.length - 1 ? "disabled" : ""} onclick="stepHostQuestion(1)">Next &rarr;</button>
+                    ` : ""}
+                  </div>
+                  <div class="row">
+                    ${selectedAnswersList.length > 0 && !state.projectorMode ? `
+                      <button class="btn btn-secondary btn-sm" onclick="clearQuestionAnswers('${selectedQ.id}')">Clear Answers</button>
+                    ` : ""}
                     ${selectedQ.revealed
                       ? `<button class="btn btn-secondary btn-sm" onclick="toggleRevealQuestion('${selectedQ.id}', false)">Hide Answers</button>`
                       : `<button class="btn btn-accent btn-sm" onclick="toggleRevealQuestion('${selectedQ.id}', true)">Reveal Answers (${selectedAnswersList.length})</button>`
@@ -1214,7 +1393,7 @@
                   </div>
                 </div>
 
-                <h2 style="font-size:1.65rem; line-height:1.35; margin-bottom:16px;">${escapeHtml(selectedQ.text)}</h2>
+                <h2 class="stage-title">${escapeHtml(selectedQ.text)}</h2>
 
                 ${!selectedQ.revealed ? `
                   <div class="hidden-mask">
@@ -1245,10 +1424,11 @@
       const qrEl = document.getElementById("qrcodeContainer");
       if (qrEl && typeof QRCode !== "undefined") {
         qrEl.innerHTML = "";
+        const size = state.projectorMode ? 110 : 170;
         new QRCode(qrEl, {
           text: getJoinUrl(state.roomCode),
-          width: 170,
-          height: 170,
+          width: size,
+          height: size,
           colorDark: "#0f172a",
           colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
@@ -1275,10 +1455,14 @@
       }
 
       let currentQ = null;
+      let displayNumber = 1;
       if (settings.selfPaced) {
         currentQ = questions[state.guestQuestionIndex] || questions[0];
+        displayNumber = state.guestQuestionIndex + 1;
       } else {
-        currentQ = questions.find(q => q.id === meta.activeQuestionId) || questions[0];
+        const foundIdx = questions.findIndex(q => q.id === meta.activeQuestionId);
+        currentQ = foundIdx !== -1 ? questions[foundIdx] : questions[0];
+        displayNumber = foundIdx !== -1 ? foundIdx + 1 : 1;
       }
 
       const submittedCount = state.submittedMap[currentQ.id] || 0;
@@ -1290,8 +1474,8 @@
             <div class="row" style="justify-content:space-between; margin-bottom:12px;">
               <span class="badge">
                 ${settings.selfPaced
-                  ? `Question ${state.guestQuestionIndex + 1} of ${questions.length}`
-                  : `Live Question #${currentQ.order}`}
+                  ? `Question ${displayNumber} of ${questions.length}`
+                  : `Live Question ${displayNumber} of ${questions.length}`}
               </span>
               <span class="muted" style="font-size:0.82rem;">
                 ${settings.allowMultiple ? "Multiple answers allowed" : "1 answer max"}
