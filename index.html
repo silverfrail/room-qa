@@ -562,6 +562,7 @@
       unlocked: false,
       projectorMode: false,
       roomData: null,
+      hadRoomOnce: false,
       selectedQuestionId: null,
       guestQuestionIndex: 0,
       guestName: localStorage.getItem("rqa_guest_name") || "",
@@ -657,7 +658,7 @@
       if (!db || !roomCode) return;
       const targetPath = `rooms/${roomCode}/presence/${role}/${sessionId}`;
       if (state.presenceRef && state.presenceRef.toString().endsWith(targetPath)) {
-        return; // already registered for this role
+        return;
       }
       teardownPresence();
 
@@ -718,7 +719,10 @@
 
     function exitToHome() {
       teardownPresence();
-      if (state.listenerRef) state.listenerRef.off();
+      if (state.listenerRef) {
+        state.listenerRef.off();
+        state.listenerRef = null;
+      }
       window.location.href = getBaseUrl();
     }
 
@@ -744,6 +748,7 @@
       if (!db) return;
       if (state.listenerRef) state.listenerRef.off();
 
+      state.hadRoomOnce = false;
       state.submittedMap = loadSubmittedMap(roomCode);
       const savedPin = getSavedPin(roomCode);
       if (savedPin) {
@@ -757,9 +762,19 @@
 
         if (!val) {
           teardownPresence();
+          if (state.hadRoomOnce) {
+            if (state.listenerRef) {
+              state.listenerRef.off();
+              state.listenerRef = null;
+            }
+            window.location.replace(getBaseUrl());
+            return;
+          }
           render();
           return;
         }
+
+        state.hadRoomOnce = true;
 
         if (state.isHostMode && state.pin && val.meta && val.meta.pin === state.pin) {
           state.unlocked = true;
@@ -1598,8 +1613,8 @@
         app.innerHTML = `
           <div class="narrow">
             <div class="card" style="text-align:center;">
-              <h2>Connecting to Room ${escapeHtml(state.roomCode)}...</h2>
-              <p class="muted mt-1">If this room doesn't exist, check the room code and try again.</p>
+              <h2>Room ${escapeHtml(state.roomCode)} Not Found</h2>
+              <p class="muted mt-1">This room doesn't exist or has already ended.</p>
               <button class="btn btn-secondary mt-2" onclick="exitToHome()">Back to Home</button>
             </div>
           </div>
