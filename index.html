@@ -102,6 +102,8 @@
       bottom: 16px;
       left: 16px;
       z-index: 900;
+      display: flex;
+      gap: 8px;
       opacity: 0.35;
       transition: opacity 0.2s;
     }
@@ -691,6 +693,7 @@
   </div>
 
   <div id="floatingExit" class="floating-proj-exit" style="display:none;">
+    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleStudioPanel()">Projector Studio</button>
     <button type="button" class="btn btn-secondary btn-sm" onclick="toggleProjectorMode()">Exit Projector</button>
   </div>
 
@@ -735,8 +738,8 @@
       scale: "standard",       // "compact" | "standard" | "large"
       headerMode: "qr_code",   // "qr_code" | "code_only" | "minimal"
       sortOrder: "oldest",     // "oldest" | "newest"
-      showNames: true,
-      hideTopBar: false
+      showNames: false,
+      hideTopBar: true
     };
 
     const state = {
@@ -779,7 +782,6 @@
     function getProjectorConfig() {
       const settings = state.roomData?.meta?.settings || {};
       const saved = settings.projector || {};
-      // Backwards compatibility with older projectorShowQr boolean
       const fallbackHeader = settings.projectorShowQr === false ? "minimal" : "qr_code";
       return {
         ...DEFAULT_PROJECTOR_CONFIG,
@@ -803,7 +805,7 @@
         if (pCfg.theme === "contrast") document.body.classList.add("proj-theme-contrast");
         if (pCfg.hideTopBar) {
           document.body.classList.add("proj-clean-chrome");
-          floatingExit.style.display = "block";
+          floatingExit.style.display = "flex";
         }
       }
     }
@@ -1237,8 +1239,8 @@
           scale: "standard",
           headerMode: "qr_code",
           sortOrder: "oldest",
-          showNames: true,
-          hideTopBar: false
+          showNames: false,
+          hideTopBar: true
         };
         hideUntilReveal = true;
       } else if (presetName === "brainstorm") {
@@ -1248,8 +1250,8 @@
           scale: "standard",
           headerMode: "code_only",
           sortOrder: "newest",
-          showNames: true,
-          hideTopBar: false
+          showNames: false,
+          hideTopBar: true
         };
         hideUntilReveal = false;
       } else if (presetName === "spotlight") {
@@ -1259,8 +1261,8 @@
           scale: "large",
           headerMode: "minimal",
           sortOrder: "oldest",
-          showNames: true,
-          hideTopBar: false
+          showNames: false,
+          hideTopBar: true
         };
       } else if (presetName === "stream") {
         projectorPatch = {
@@ -1269,7 +1271,7 @@
           scale: "large",
           headerMode: "code_only",
           sortOrder: "newest",
-          showNames: true,
+          showNames: false,
           hideTopBar: true
         };
       }
