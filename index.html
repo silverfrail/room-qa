@@ -651,19 +651,27 @@
         .sort((a, b) => (a.order || 0) - (b.order || 0));
     }
 
+    function normalizeQuestionList(items) {
+      if (!Array.isArray(items)) return [];
+      return items
+        .map(item => typeof item === "string" ? item.trim() : String(item?.question || item?.text || "").trim())
+        .filter(Boolean);
+    }
+
     function parseQuestionLines(rawText) {
       if (!rawText) return [];
       const trimmed = rawText.trim();
       if (!trimmed) return [];
 
-      if (trimmed.startsWith("[")) {
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
         const parsed = JSON.parse(trimmed);
-        if (!Array.isArray(parsed)) {
-          throw new Error("JSON deck must be an array.");
+        if (Array.isArray(parsed)) {
+          return normalizeQuestionList(parsed);
         }
-        return parsed
-          .map(item => typeof item === "string" ? item.trim() : String(item?.question || item?.text || "").trim())
-          .filter(Boolean);
+        if (parsed && Array.isArray(parsed.questions)) {
+          return normalizeQuestionList(parsed.questions);
+        }
+        throw new Error("JSON deck must be an array or an object with a questions array.");
       }
 
       return trimmed.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -1365,12 +1373,13 @@
               </div>
 
               <div class="mt-2 mb-2">
-                <label for="initialQuestions">Questions (Optional — one per line, or paste JSON array)</label>
+                <label for="initialQuestions">Questions &amp; JSON Deck Builder (one per line, or paste JSON)</label>
                 <textarea id="initialQuestions" placeholder="What is your favorite movie?&#10;If you could teleport anywhere right now, where would you go?"></textarea>
                 <div class="row mt-1">
                   <input type="text" id="deckFileName" placeholder="JSON filename (e.g., trivia-deck)" style="flex:1; min-width:170px; padding:8px 11px; font-size:0.88rem;" />
                   <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCreateJsonDeck()">Download JSON Deck</button>
                 </div>
+                <p class="muted mt-1" style="font-size:0.78rem;">Saves your typed questions as a reusable <code>.json</code> file right from here.</p>
               </div>
 
               <button type="submit" class="btn btn-accent" style="width:100%;">Create Room &amp; Get QR Code</button>
@@ -1495,7 +1504,7 @@
 
             <div class="card">
               <h3>Load Question Deck</h3>
-              <p class="muted mb-1" style="font-size:0.82rem;">Paste one question per line (or a JSON array), or upload a <code>.txt</code> / <code>.json</code> file.</p>
+              <p class="muted mb-1" style="font-size:0.82rem;">Paste one question per line (or JSON), or upload a <code>.txt</code> / <code>.json</code> file.</p>
               <input type="file" accept=".txt,.json" onchange="handleDeckFileUpload(event)" class="mb-1" style="font-size:0.85rem;" />
               <textarea id="bulkDeckInput" placeholder="Question 1&#10;Question 2&#10;Question 3"></textarea>
               <button class="btn btn-secondary mt-1" style="width:100%;" onclick="handleBulkDeckLoad()">Add Deck to Session</button>
