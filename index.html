@@ -24,7 +24,32 @@
       --danger: #ef4444;
       --danger-hover: #dc2626;
       --warning: #f59e0b;
+      --code-color: #93c5fd;
+      --author-color: #93c5fd;
       --radius: 12px;
+    }
+
+    /* Projector Theme Overrides */
+    body.proj-theme-light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --code-color: #1d4ed8;
+      --author-color: #1d4ed8;
+    }
+
+    body.proj-theme-contrast {
+      --bg: #030712;
+      --surface: #0b1120;
+      --surface-alt: #172033;
+      --border: #5CFF5C;
+      --text: #ffffff;
+      --muted: #cbd5e1;
+      --code-color: #5CFF5C;
+      --author-color: #5CFF5C;
     }
 
     * {
@@ -40,11 +65,16 @@
       line-height: 1.5;
       min-height: 100vh;
       padding: 20px;
+      transition: background 0.2s, color 0.2s;
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
+    }
+
+    .container.projector-wide {
+      max-width: 1480px;
     }
 
     .narrow {
@@ -63,6 +93,23 @@
       border-bottom: 1px solid var(--border);
     }
 
+    body.proj-clean-chrome header.topbar {
+      display: none;
+    }
+
+    .floating-proj-exit {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 900;
+      opacity: 0.35;
+      transition: opacity 0.2s;
+    }
+
+    .floating-proj-exit:hover {
+      opacity: 1;
+    }
+
     .brand {
       display: flex;
       flex-wrap: wrap;
@@ -75,7 +122,7 @@
     .room-title-sub {
       font-size: 1rem;
       font-weight: 600;
-      color: #93c5fd;
+      color: var(--code-color);
     }
 
     .badge {
@@ -97,13 +144,19 @@
       border-color: rgba(34, 197, 94, 0.4);
     }
 
+    body.proj-theme-light .badge.live {
+      background: rgba(22, 163, 74, 0.14);
+      color: #15803d;
+      border-color: rgba(22, 163, 74, 0.4);
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 22px;
       margin-bottom: 20px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
     }
 
     h2 {
@@ -124,7 +177,8 @@
       font-size: 0.9rem;
       font-weight: 600;
       margin-bottom: 6px;
-      color: #cbd5e1;
+      color: var(--text);
+      opacity: 0.9;
     }
 
     input[type="text"],
@@ -132,12 +186,12 @@
     textarea,
     select {
       width: 100%;
-      padding: 11px 14px;
+      padding: 10px 13px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-family: inherit;
       transition: border-color 0.15s;
     }
@@ -208,7 +262,7 @@
     }
 
     .btn-secondary:hover:not(:disabled) {
-      background: #334155;
+      opacity: 0.9;
     }
 
     .btn-sm {
@@ -257,7 +311,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -266,19 +320,19 @@
 
     .toggle-info strong {
       display: block;
-      font-size: 0.95rem;
+      font-size: 0.93rem;
     }
 
     .toggle-info span {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
     .switch {
       position: relative;
       display: inline-block;
-      width: 48px;
-      height: 26px;
+      width: 46px;
+      height: 25px;
       flex-shrink: 0;
     }
 
@@ -300,8 +354,8 @@
     .slider:before {
       position: absolute;
       content: "";
-      height: 20px;
-      width: 20px;
+      height: 19px;
+      width: 19px;
       left: 3px;
       bottom: 3px;
       background-color: white;
@@ -314,7 +368,7 @@
     }
 
     input:checked + .slider:before {
-      transform: translateX(22px);
+      transform: translateX(21px);
     }
 
     .qr-box {
@@ -337,7 +391,7 @@
       font-size: 2rem;
       font-weight: 800;
       letter-spacing: 0.14em;
-      color: #93c5fd;
+      color: var(--code-color);
     }
 
     .question-item {
@@ -377,6 +431,7 @@
       border-top: 1px solid rgba(51, 65, 85, 0.6);
     }
 
+    /* Answer Grids & Scales */
     .answer-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -384,9 +439,19 @@
       margin-top: 14px;
     }
 
-    .projector .answer-grid {
+    .projector.scale-compact .answer-grid {
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .projector.scale-standard .answer-grid {
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: 18px;
+    }
+
+    .projector.scale-large .answer-grid {
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 22px;
     }
 
     .answer-card {
@@ -398,8 +463,16 @@
       animation: popIn 0.18s ease-out;
     }
 
-    .projector .answer-card {
+    .projector.scale-compact .answer-card {
+      padding: 14px;
+    }
+
+    .projector.scale-standard .answer-card {
       padding: 20px;
+    }
+
+    .projector.scale-large .answer-card {
+      padding: 26px;
     }
 
     @keyframes popIn {
@@ -416,8 +489,12 @@
     .answer-author {
       font-size: 0.82rem;
       font-weight: 700;
-      color: #93c5fd;
+      color: var(--author-color);
       margin-bottom: 6px;
+    }
+
+    .projector.scale-large .answer-author {
+      font-size: 1rem;
     }
 
     .answer-text {
@@ -425,8 +502,60 @@
       white-space: pre-wrap;
     }
 
-    .projector .answer-text {
-      font-size: 1.3rem;
+    .projector.scale-compact .answer-text {
+      font-size: 1.05rem;
+    }
+
+    .projector.scale-standard .answer-text {
+      font-size: 1.32rem;
+    }
+
+    .projector.scale-large .answer-text {
+      font-size: 1.68rem;
+      line-height: 1.4;
+    }
+
+    /* Spotlight Single-Answer Stage */
+    .spotlight-stage {
+      margin-top: 18px;
+      padding: 36px 32px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      text-align: center;
+      animation: popIn 0.2s ease-out;
+    }
+
+    .spotlight-author {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--author-color);
+      margin-bottom: 12px;
+    }
+
+    .spotlight-text {
+      font-size: 1.85rem;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .projector.scale-large .spotlight-text {
+      font-size: 2.5rem;
+    }
+
+    .projector.scale-compact .spotlight-text {
+      font-size: 1.5rem;
+    }
+
+    .spotlight-nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-top: 22px;
     }
 
     .stage-title {
@@ -435,8 +564,16 @@
       margin-bottom: 16px;
     }
 
-    .projector .stage-title {
-      font-size: 2.3rem;
+    .projector.scale-compact .stage-title {
+      font-size: 1.85rem;
+    }
+
+    .projector.scale-standard .stage-title {
+      font-size: 2.35rem;
+    }
+
+    .projector.scale-large .stage-title {
+      font-size: 2.9rem;
     }
 
     .projector-header-banner {
@@ -444,11 +581,36 @@
       justify-content: space-between;
       align-items: center;
       gap: 20px;
-      padding: 14px 18px;
-      background: var(--bg);
+      padding: 14px 20px;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
       margin-bottom: 18px;
+    }
+
+    /* Projector Studio Drawer */
+    .studio-panel {
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
     }
 
     .hidden-mask {
@@ -456,7 +618,7 @@
       padding: 42px 20px;
       border: 2px dashed var(--border);
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.35);
       margin-top: 14px;
     }
 
@@ -472,7 +634,7 @@
       right: 20px;
       background: #1e293b;
       border: 1px solid var(--primary);
-      color: var(--text);
+      color: #f8fafc;
       padding: 12px 18px;
       border-radius: 10px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
@@ -511,7 +673,7 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <div id="mainContainer" class="container">
     <header class="topbar">
       <div class="brand">
         <span>Live Room Q&amp;A</span>
@@ -526,6 +688,10 @@
     </div>
 
     <main id="app"></main>
+  </div>
+
+  <div id="floatingExit" class="floating-proj-exit" style="display:none;">
+    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleProjectorMode()">Exit Projector</button>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -563,12 +729,24 @@
 
     const sessionId = `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
+    const DEFAULT_PROJECTOR_CONFIG = {
+      theme: "dark",           // "dark" | "contrast" | "light"
+      layout: "grid",          // "grid" | "spotlight"
+      scale: "standard",       // "compact" | "standard" | "large"
+      headerMode: "qr_code",   // "qr_code" | "code_only" | "minimal"
+      sortOrder: "oldest",     // "oldest" | "newest"
+      showNames: true,
+      hideTopBar: false
+    };
+
     const state = {
       roomCode: urlRoom || "",
       isHostMode: !urlRoom || isHostParam,
       pin: "",
       unlocked: false,
       projectorMode: false,
+      studioOpen: false,
+      spotlightIndex: 0,
       roomData: null,
       hadRoomOnce: false,
       selectedQuestionId: null,
@@ -596,6 +774,38 @@
       const div = document.createElement("div");
       div.textContent = str ?? "";
       return div.innerHTML;
+    }
+
+    function getProjectorConfig() {
+      const settings = state.roomData?.meta?.settings || {};
+      const saved = settings.projector || {};
+      // Backwards compatibility with older projectorShowQr boolean
+      const fallbackHeader = settings.projectorShowQr === false ? "minimal" : "qr_code";
+      return {
+        ...DEFAULT_PROJECTOR_CONFIG,
+        headerMode: fallbackHeader,
+        ...saved
+      };
+    }
+
+    function applyProjectorBodyClasses() {
+      const container = document.getElementById("mainContainer");
+      const floatingExit = document.getElementById("floatingExit");
+
+      document.body.classList.remove("proj-theme-light", "proj-theme-contrast", "proj-clean-chrome");
+      container.classList.remove("projector-wide");
+      floatingExit.style.display = "none";
+
+      if (state.isHostMode && state.unlocked && state.projectorMode) {
+        const pCfg = getProjectorConfig();
+        container.classList.add("projector-wide");
+        if (pCfg.theme === "light") document.body.classList.add("proj-theme-light");
+        if (pCfg.theme === "contrast") document.body.classList.add("proj-theme-contrast");
+        if (pCfg.hideTopBar) {
+          document.body.classList.add("proj-clean-chrome");
+          floatingExit.style.display = "block";
+        }
+      }
     }
 
     function generateRoomCode() {
@@ -773,6 +983,9 @@
 
       if (state.isHostMode && state.roomCode && state.unlocked) {
         actions.innerHTML = `
+          <button class="btn ${state.studioOpen ? "btn-primary" : "btn-secondary"} btn-sm" onclick="toggleStudioPanel()">
+            Projector Studio
+          </button>
           <button class="btn ${state.projectorMode ? "btn-accent" : "btn-secondary"} btn-sm" onclick="toggleProjectorMode()">
             ${state.projectorMode ? "Exit Projector View" : "Projector View"}
           </button>
@@ -791,6 +1004,11 @@
 
     function toggleProjectorMode() {
       state.projectorMode = !state.projectorMode;
+      render();
+    }
+
+    function toggleStudioPanel() {
+      state.studioOpen = !state.studioOpen;
       render();
     }
 
@@ -814,6 +1032,7 @@
       state.pin = "";
       state.unlocked = false;
       state.projectorMode = false;
+      state.studioOpen = false;
       render();
       showToast("Host controls locked.");
     }
@@ -887,7 +1106,7 @@
     }
 
     // =========================================================================
-    // 5. HOST ACTIONS
+    // 5. HOST & PROJECTOR STUDIO ACTIONS
     // =========================================================================
     async function createRoom(e) {
       e.preventDefault();
@@ -903,7 +1122,7 @@
       const allowMultiple = document.getElementById("optAllowMultiple").checked;
       const hideUntilReveal = document.getElementById("optHideUntilReveal").checked;
       const selfPaced = document.getElementById("optSelfPaced").checked;
-      const projectorShowQr = document.getElementById("optProjectorQr").checked;
+      const projectorHeaderMode = document.getElementById("optProjectorHeader").value;
       const rawQuestions = document.getElementById("initialQuestions").value;
 
       let lines = [];
@@ -943,7 +1162,10 @@
             allowMultiple,
             hideUntilReveal,
             selfPaced,
-            projectorShowQr
+            projector: {
+              ...DEFAULT_PROJECTOR_CONFIG,
+              headerMode: projectorHeaderMode
+            }
           }
         },
         questions: questionsObj
@@ -993,6 +1215,84 @@
       showToast("Room name updated.");
     }
 
+    async function updateProjectorConfig(partial) {
+      if (!db || !state.unlocked) return;
+      const nextCfg = { ...getProjectorConfig(), ...partial };
+      await db.ref(`rooms/${state.roomCode}/meta`).update({
+        pin: state.pin,
+        "settings/projector": nextCfg
+      });
+      showToast("Projector style updated.");
+    }
+
+    async function applyProjectorPreset(presetName) {
+      if (!db || !state.unlocked) return;
+      let projectorPatch = {};
+      let hideUntilReveal = null;
+
+      if (presetName === "trivia") {
+        projectorPatch = {
+          theme: "dark",
+          layout: "grid",
+          scale: "standard",
+          headerMode: "qr_code",
+          sortOrder: "oldest",
+          showNames: true,
+          hideTopBar: false
+        };
+        hideUntilReveal = true;
+      } else if (presetName === "brainstorm") {
+        projectorPatch = {
+          theme: "light",
+          layout: "grid",
+          scale: "standard",
+          headerMode: "code_only",
+          sortOrder: "newest",
+          showNames: true,
+          hideTopBar: false
+        };
+        hideUntilReveal = false;
+      } else if (presetName === "spotlight") {
+        projectorPatch = {
+          theme: "dark",
+          layout: "spotlight",
+          scale: "large",
+          headerMode: "minimal",
+          sortOrder: "oldest",
+          showNames: true,
+          hideTopBar: false
+        };
+      } else if (presetName === "stream") {
+        projectorPatch = {
+          theme: "contrast",
+          layout: "grid",
+          scale: "large",
+          headerMode: "code_only",
+          sortOrder: "newest",
+          showNames: true,
+          hideTopBar: true
+        };
+      }
+
+      const updates = {
+        pin: state.pin,
+        "settings/projector": { ...getProjectorConfig(), ...projectorPatch }
+      };
+      if (hideUntilReveal !== null) {
+        updates["settings/hideUntilReveal"] = hideUntilReveal;
+      }
+
+      state.spotlightIndex = 0;
+      await db.ref(`rooms/${state.roomCode}/meta`).update(updates);
+      showToast(`Applied "${presetName}" preset.`);
+    }
+
+    function stepSpotlightAnswer(delta, total) {
+      if (total <= 0) return;
+      state.spotlightIndex = Math.max(0, Math.min(total - 1, state.spotlightIndex + delta));
+      render();
+    }
+
     async function addQuestionsToRoom(lines, makeFirstActive = true) {
       if (!db || !state.roomCode || !state.unlocked) return;
       const cleanLines = lines.map(l => l.trim()).filter(Boolean);
@@ -1021,6 +1321,7 @@
       if (makeFirstActive && firstAddedId) {
         updates["meta/activeQuestionId"] = firstAddedId;
         state.selectedQuestionId = firstAddedId;
+        state.spotlightIndex = 0;
       }
 
       await db.ref(`rooms/${state.roomCode}`).update(updates);
@@ -1067,6 +1368,7 @@
     async function setActiveQuestion(qId) {
       if (!db || !state.unlocked) return;
       state.selectedQuestionId = qId;
+      state.spotlightIndex = 0;
       await db.ref(`rooms/${state.roomCode}/meta`).update({
         pin: state.pin,
         activeQuestionId: qId
@@ -1076,6 +1378,7 @@
 
     function selectHostViewQuestion(qId) {
       state.selectedQuestionId = qId;
+      state.spotlightIndex = 0;
       if (!state.roomData?.meta?.settings?.selfPaced) {
         setActiveQuestion(qId);
       } else {
@@ -1124,6 +1427,7 @@
       }
       if (state.selectedQuestionId === qId) {
         state.selectedQuestionId = nextActive || null;
+        state.spotlightIndex = 0;
       }
 
       await db.ref(`rooms/${state.roomCode}`).update(updates);
@@ -1134,6 +1438,7 @@
       if (!db || !state.unlocked) return;
       if (!window.confirm("Clear all submitted answers for this question?")) return;
 
+      state.spotlightIndex = 0;
       await db.ref(`rooms/${state.roomCode}`).update({
         "meta/pin": state.pin,
         [`answers/${qId}`]: null
@@ -1361,15 +1666,13 @@
                 </label>
               </div>
 
-              <div class="toggle-row">
-                <div class="toggle-info">
-                  <strong>Show Code &amp; QR on Projector</strong>
-                  <span>Toggle whether join info appears in Projector View</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="optProjectorQr" checked />
-                  <span class="slider"></span>
-                </label>
+              <div class="mb-2">
+                <label for="optProjectorHeader">Projector Header Display</label>
+                <select id="optProjectorHeader">
+                  <option value="qr_code" selected>Show QR Code &amp; Room Code</option>
+                  <option value="code_only">Show Room Code Only (No QR)</option>
+                  <option value="minimal">Minimal (Room Name Only)</option>
+                </select>
               </div>
 
               <div class="mt-2 mb-2">
@@ -1424,12 +1727,94 @@
       `;
     }
 
+    function renderStudioPanel(pCfg) {
+      if (!state.studioOpen) return "";
+      return `
+        <div class="studio-panel">
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <div>
+              <strong style="font-size:1.05rem;">Projector Studio</strong>
+              <span class="muted" style="margin-left:8px; font-size:0.84rem;">Customize look &amp; live pacing for your event</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="toggleStudioPanel()">Close Studio</button>
+          </div>
+
+          <div class="preset-bar">
+            <span class="muted" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; align-self:center;">Event Presets:</span>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="applyProjectorPreset('trivia')">Trivia / Reveal</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="applyProjectorPreset('brainstorm')">Open Brainstorm</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="applyProjectorPreset('spotlight')">Discussion Spotlight</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="applyProjectorPreset('stream')">Stream / High-Contrast</button>
+          </div>
+
+          <div class="studio-grid">
+            <div>
+              <label for="projThemeSelect">Color Theme</label>
+              <select id="projThemeSelect" onchange="updateProjectorConfig({ theme: this.value })">
+                <option value="dark" ${pCfg.theme === "dark" ? "selected" : ""}>Dark Stage</option>
+                <option value="contrast" ${pCfg.theme === "contrast" ? "selected" : ""}>High-Contrast Stream</option>
+                <option value="light" ${pCfg.theme === "light" ? "selected" : ""}>Clean Light (Bright Room)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="projLayoutSelect">Answer Layout</label>
+              <select id="projLayoutSelect" onchange="updateProjectorConfig({ layout: this.value })">
+                <option value="grid" ${pCfg.layout === "grid" ? "selected" : ""}>Card Grid (All Responses)</option>
+                <option value="spotlight" ${pCfg.layout === "spotlight" ? "selected" : ""}>Spotlight (One at a Time)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="projScaleSelect">Text &amp; Card Scale</label>
+              <select id="projScaleSelect" onchange="updateProjectorConfig({ scale: this.value })">
+                <option value="compact" ${pCfg.scale === "compact" ? "selected" : ""}>Compact (Dense Wall)</option>
+                <option value="standard" ${pCfg.scale === "standard" ? "selected" : ""}>Standard</option>
+                <option value="large" ${pCfg.scale === "large" ? "selected" : ""}>Large (Far Distance)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="projHeaderSelect">Projector Header</label>
+              <select id="projHeaderSelect" onchange="updateProjectorConfig({ headerMode: this.value })">
+                <option value="qr_code" ${pCfg.headerMode === "qr_code" ? "selected" : ""}>QR Code + Room Code</option>
+                <option value="code_only" ${pCfg.headerMode === "code_only" ? "selected" : ""}>Room Code Only</option>
+                <option value="minimal" ${pCfg.headerMode === "minimal" ? "selected" : ""}>Minimal (Title Only)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="projSortSelect">Answer Order</label>
+              <select id="projSortSelect" onchange="updateProjectorConfig({ sortOrder: this.value })">
+                <option value="oldest" ${pCfg.sortOrder === "oldest" ? "selected" : ""}>Oldest First</option>
+                <option value="newest" ${pCfg.sortOrder === "newest" ? "selected" : ""}>Newest First</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Projector Options</label>
+              <div class="row" style="padding-top:4px;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-weight:500; cursor:pointer;">
+                  <input type="checkbox" ${pCfg.showNames ? "checked" : ""} onchange="updateProjectorConfig({ showNames: this.checked })" />
+                  Show Names
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-weight:500; cursor:pointer;">
+                  <input type="checkbox" ${pCfg.hideTopBar ? "checked" : ""} onchange="updateProjectorConfig({ hideTopBar: this.checked })" />
+                  Fullscreen Chrome
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderHostDashboard() {
       const app = document.getElementById("app");
       const meta = state.roomData.meta || {};
       const roomName = meta.roomName || "";
       const settings = meta.settings || {};
-      const showProjectorQr = settings.projectorShowQr !== false;
+      const pCfg = getProjectorConfig();
       const questions = getOrderedQuestions(state.roomData.questions);
       const answersRoot = state.roomData.answers || {};
       const presence = state.roomData.presence || {};
@@ -1441,15 +1826,99 @@
       const activeIndex = selectedQ ? questions.findIndex(q => q.id === selectedQ.id) : -1;
 
       const selectedAnswersObj = selectedQ ? (answersRoot[selectedQ.id] || {}) : {};
-      const selectedAnswersList = Object.values(selectedAnswersObj).sort((a, b) => a.timestamp - b.timestamp);
+      const selectedAnswersList = Object.values(selectedAnswersObj).sort((a, b) =>
+        pCfg.sortOrder === "newest" ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
+      );
+
+      if (state.spotlightIndex >= selectedAnswersList.length) {
+        state.spotlightIndex = Math.max(0, selectedAnswersList.length - 1);
+      }
 
       const totalAnswersAllQuestions = Object.values(answersRoot).reduce(
         (sum, qMap) => sum + Object.keys(qMap || {}).length,
         0
       );
 
+      const projectorClasses = state.projectorMode ? `projector scale-${pCfg.scale}` : "";
+      const showAuthorOnStage = !state.projectorMode || pCfg.showNames;
+
+      let projectorBannerHtml = "";
+      if (state.projectorMode) {
+        if (pCfg.headerMode === "qr_code") {
+          projectorBannerHtml = `
+            <div class="projector-header-banner">
+              <div>
+                ${roomName ? `<div style="font-size:1.2rem; font-weight:700; margin-bottom:2px;">${escapeHtml(roomName)}</div>` : ""}
+                <div class="muted" style="font-size:0.85rem;">JOIN AT <strong>${escapeHtml(getBaseUrl())}</strong> WITH CODE</div>
+                <div class="room-code-display" style="font-size:2.4rem;">${escapeHtml(state.roomCode)}</div>
+              </div>
+              <div id="qrcodeContainer" class="qr-box mini"></div>
+            </div>
+          `;
+        } else if (pCfg.headerMode === "code_only") {
+          projectorBannerHtml = `
+            <div class="projector-header-banner">
+              <div>
+                ${roomName ? `<div style="font-size:1.25rem; font-weight:700;">${escapeHtml(roomName)}</div>` : `<div class="muted" style="font-size:0.85rem;">JOIN AT <strong>${escapeHtml(getBaseUrl())}</strong></div>`}
+              </div>
+              <div class="row">
+                <span class="muted" style="font-size:0.85rem; font-weight:700;">CODE:</span>
+                <span class="room-code-display" style="font-size:2rem;">${escapeHtml(state.roomCode)}</span>
+              </div>
+            </div>
+          `;
+        } else if (pCfg.headerMode === "minimal" && roomName) {
+          projectorBannerHtml = `
+            <div class="projector-header-banner">
+              <div style="font-size:1.3rem; font-weight:700;">${escapeHtml(roomName)}</div>
+            </div>
+          `;
+        }
+      }
+
+      let responsesBodyHtml = "";
+      if (selectedQ) {
+        if (!selectedQ.revealed) {
+          responsesBodyHtml = `
+            <div class="hidden-mask">
+              <div class="big-count">${selectedAnswersList.length}</div>
+              <div class="muted mb-2">${selectedAnswersList.length === 1 ? "answer received so far" : "answers received so far"}</div>
+              <button class="btn btn-accent" onclick="toggleRevealQuestion('${selectedQ.id}', true)">Reveal Responses Now</button>
+            </div>
+          `;
+        } else if (selectedAnswersList.length === 0) {
+          responsesBodyHtml = `<p class="muted" style="padding:24px 0;">No answers submitted for this question yet...</p>`;
+        } else if (state.projectorMode && pCfg.layout === "spotlight") {
+          const currentAns = selectedAnswersList[state.spotlightIndex] || selectedAnswersList[0];
+          responsesBodyHtml = `
+            <div class="spotlight-stage">
+              ${showAuthorOnStage ? `<div class="spotlight-author">${escapeHtml(currentAns.name || "Anonymous")}</div>` : ""}
+              <div class="spotlight-text">${escapeHtml(currentAns.text)}</div>
+              <div class="spotlight-nav">
+                <button type="button" class="btn btn-secondary btn-sm" ${state.spotlightIndex <= 0 ? "disabled" : ""} onclick="stepSpotlightAnswer(-1, ${selectedAnswersList.length})">&larr; Prev Answer</button>
+                <span class="badge">Response ${state.spotlightIndex + 1} of ${selectedAnswersList.length}</span>
+                <button type="button" class="btn btn-secondary btn-sm" ${state.spotlightIndex >= selectedAnswersList.length - 1 ? "disabled" : ""} onclick="stepSpotlightAnswer(1, ${selectedAnswersList.length})">Next Answer &rarr;</button>
+              </div>
+            </div>
+          `;
+        } else {
+          responsesBodyHtml = `
+            <div class="answer-grid">
+              ${selectedAnswersList.map(ans => `
+                <div class="answer-card">
+                  ${showAuthorOnStage ? `<div class="answer-author">${escapeHtml(ans.name || "Anonymous")}</div>` : ""}
+                  <div class="answer-text">${escapeHtml(ans.text)}</div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+      }
+
       app.innerHTML = `
-        <div class="host-layout ${state.projectorMode ? "projector" : ""}">
+        ${renderStudioPanel(pCfg)}
+
+        <div class="host-layout ${projectorClasses}">
           ${state.projectorMode ? "" : `
           <div>
             <div class="card" style="text-align:center;">
@@ -1540,13 +2009,6 @@
                   <span class="slider"></span>
                 </label>
               </div>
-              <div class="toggle-row">
-                <div class="toggle-info"><strong>Projector Code &amp; QR</strong></div>
-                <label class="switch">
-                  <input type="checkbox" ${showProjectorQr ? "checked" : ""} onchange="updateLiveSetting('projectorShowQr', this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
             </div>
 
             <div class="card">
@@ -1562,20 +2024,7 @@
           `}
 
           <div>
-            ${state.projectorMode && showProjectorQr ? `
-              <div class="projector-header-banner">
-                <div>
-                  ${roomName ? `<div style="font-size:1.15rem; font-weight:700; color:#f8fafc; margin-bottom:2px;">${escapeHtml(roomName)}</div>` : ""}
-                  <div class="muted" style="font-size:0.85rem;">JOIN AT <strong>${escapeHtml(getBaseUrl())}</strong> WITH CODE</div>
-                  <div class="room-code-display" style="font-size:2.4rem;">${escapeHtml(state.roomCode)}</div>
-                </div>
-                <div id="qrcodeContainer" class="qr-box mini"></div>
-              </div>
-            ` : state.projectorMode && roomName ? `
-              <div class="projector-header-banner">
-                <div style="font-size:1.3rem; font-weight:700; color:#f8fafc;">${escapeHtml(roomName)}</div>
-              </div>
-            ` : ""}
+            ${projectorBannerHtml}
 
             ${!selectedQ ? `
               <div class="card" style="text-align:center; padding:48px 24px;">
@@ -1605,26 +2054,7 @@
 
                 <h2 class="stage-title">${escapeHtml(selectedQ.text)}</h2>
 
-                ${!selectedQ.revealed ? `
-                  <div class="hidden-mask">
-                    <div class="big-count">${selectedAnswersList.length}</div>
-                    <div class="muted mb-2">${selectedAnswersList.length === 1 ? "answer received so far" : "answers received so far"}</div>
-                    <button class="btn btn-accent" onclick="toggleRevealQuestion('${selectedQ.id}', true)">Reveal Responses Now</button>
-                  </div>
-                ` : `
-                  ${selectedAnswersList.length === 0 ? `
-                    <p class="muted" style="padding:24px 0;">No answers submitted for this question yet...</p>
-                  ` : `
-                    <div class="answer-grid">
-                      ${selectedAnswersList.map(ans => `
-                        <div class="answer-card">
-                          <div class="answer-author">${escapeHtml(ans.name || "Anonymous")}</div>
-                          <div class="answer-text">${escapeHtml(ans.text)}</div>
-                        </div>
-                      `).join("")}
-                    </div>
-                  `}
-                `}
+                ${responsesBodyHtml}
               </div>
             `}
           </div>
@@ -1737,6 +2167,7 @@
     }
 
     function render() {
+      applyProjectorBodyClasses();
       updateHeader();
       const app = document.getElementById("app");
 
@@ -1768,7 +2199,30 @@
     }
 
     // =========================================================================
-    // 8. BOOTSTRAP
+    // 8. KEYBOARD SHORTCUTS (SPOTLIGHT NAVIGATION IN PROJECTOR MODE)
+    // =========================================================================
+    document.addEventListener("keydown", (e) => {
+      if (!state.isHostMode || !state.unlocked || !state.projectorMode) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+
+      const pCfg = getProjectorConfig();
+      if (pCfg.layout !== "spotlight") return;
+
+      const questions = getOrderedQuestions(state.roomData?.questions);
+      const selectedIdx = questions.findIndex(q => q.id === state.selectedQuestionId);
+      const selectedQ = selectedIdx !== -1 ? questions[selectedIdx] : (questions[0] || null);
+      if (!selectedQ || !selectedQ.revealed) return;
+
+      const count = Object.keys(state.roomData?.answers?.[selectedQ.id] || {}).length;
+      if (e.key === "ArrowRight") {
+        stepSpotlightAnswer(1, count);
+      } else if (e.key === "ArrowLeft") {
+        stepSpotlightAnswer(-1, count);
+      }
+    });
+
+    // =========================================================================
+    // 9. BOOTSTRAP
     // =========================================================================
     if (state.roomCode && isConfigured) {
       subscribeToRoom(state.roomCode);
