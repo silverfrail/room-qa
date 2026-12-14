@@ -65,10 +65,17 @@
 
     .brand {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 10px;
       font-size: 1.35rem;
       font-weight: 700;
+    }
+
+    .room-title-sub {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #93c5fd;
     }
 
     .badge {
@@ -508,6 +515,7 @@
     <header class="topbar">
       <div class="brand">
         <span>Live Room Q&amp;A</span>
+        <span id="headerRoomName" class="room-title-sub" style="display:none;"></span>
         <span id="headerRoomBadge" class="badge" style="display:none;"></span>
       </div>
       <div id="headerActions" class="row"></div>
@@ -643,6 +651,63 @@
         .sort((a, b) => (a.order || 0) - (b.order || 0));
     }
 
+    function parseQuestionLines(rawText) {
+      if (!rawText) return [];
+      const trimmed = rawText.trim();
+      if (!trimmed) return [];
+
+      if (trimmed.startsWith("[")) {
+        const parsed = JSON.parse(trimmed);
+        if (!Array.isArray(parsed)) {
+          throw new Error("JSON deck must be an array.");
+        }
+        return parsed
+          .map(item => typeof item === "string" ? item.trim() : String(item?.question || item?.text || "").trim())
+          .filter(Boolean);
+      }
+
+      return trimmed.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    }
+
+    function downloadCreateJsonDeck() {
+      const textarea = document.getElementById("initialQuestions");
+      const deckNameInput = document.getElementById("deckFileName");
+      const raw = textarea ? textarea.value : "";
+
+      let questions = [];
+      try {
+        questions = parseQuestionLines(raw);
+      } catch (err) {
+        return showToast(err.message || "Invalid JSON in question box.");
+      }
+
+      if (questions.length === 0) {
+        return showToast("Enter at least one question first to download a JSON deck.");
+      }
+
+      const rawBase = (deckNameInput ? deckNameInput.value : "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      const fileBase = rawBase || "question-deck";
+
+      const payload = {
+        title: (deckNameInput ? deckNameInput.value : "").trim() || "Question Deck",
+        exportedAt: new Date().toISOString(),
+        questions
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${fileBase}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${fileBase}.json (${questions.length} questions)`);
+    }
+
     function teardownPresence() {
       if (state.connRef) {
         state.connRef.off();
@@ -678,8 +743,17 @@
     }
 
     function updateHeader() {
+      const nameEl = document.getElementById("headerRoomName");
       const badge = document.getElementById("headerRoomBadge");
       const actions = document.getElementById("headerActions");
+
+      const roomName = state.roomData?.meta?.roomName || "";
+      if (state.roomCode && roomName) {
+        nameEl.style.display = "inline";
+        nameEl.textContent = `• ${roomName}`;
+      } else {
+        nameEl.style.display = "none";
+      }
 
       if (state.roomCode) {
         badge.style.display = "inline-flex";
@@ -811,6 +885,7 @@
       e.preventDefault();
       if (!db) return showToast("Configure Firebase first.");
 
+      const roomName = document.getElementById("createRoomName").value.trim();
       const pin = document.getElementById("createPin").value.trim();
       if (pin.length < 4) {
         return showToast("Please enter at least a 4-character Host PIN.");
@@ -820,7 +895,15 @@
       const allowMultiple = document.getElementById("optAllowMultiple").checked;
       const hideUntilReveal = document.getElementById("optHideUntilReveal").checked;
       const selfPaced = document.getElementById("optSelfPaced").checked;
-      const rawQuestions = document.getElementById("initialQuestions").value.trim();
+      const projectorShowQr = document.getElementById("optProjectorQr").checked;
+      const rawQuestions = document.getElementById("initialQuestions").value;
+
+      let lines = [];
+      try {
+        lines = parseQuestionLines(rawQuestions);
+      } catch (err) {
+        return showToast(err.message || "Invalid JSON in initial questions.");
+      }
 
       let roomCode = generateRoomCode();
       let existing = await db.ref(`rooms/${roomCode}`).once("value");
@@ -831,21 +914,19 @@
 
       const questionsObj = {};
       let firstQuestionId = "";
-      if (rawQuestions) {
-        const lines = rawQuestions.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        lines.forEach((line, idx) => {
-          const qId = `q_${Date.now()}_${idx}`;
-          if (idx === 0) firstQuestionId = qId;
-          questionsObj[qId] = {
-            text: line,
-            order: idx + 1,
-            revealed: !hideUntilReveal
-          };
-        });
-      }
+      lines.forEach((line, idx) => {
+        const qId = `q_${Date.now()}_${idx}`;
+        if (idx === 0) firstQuestionId = qId;
+        questionsObj[qId] = {
+          text: line,
+          order: idx + 1,
+          revealed: !hideUntilReveal
+        };
+      });
 
       const roomPayload = {
         meta: {
+          roomName: roomName,
           pin: pin,
           createdAt: Date.now(),
           activeQuestionId: firstQuestionId,
@@ -853,7 +934,8 @@
             requireName,
             allowMultiple,
             hideUntilReveal,
-            selfPaced
+            selfPaced,
+            projectorShowQr
           }
         },
         questions: questionsObj
@@ -870,7 +952,7 @@
       state.selectedQuestionId = firstQuestionId || null;
 
       subscribeToRoom(roomCode);
-      showToast(`Room ${roomCode} created!`);
+      showToast(roomName ? `Room "${roomName}" (${roomCode}) created!` : `Room ${roomCode} created!`);
     }
 
     function unlockHostWithPin(e) {
@@ -888,6 +970,19 @@
       } else {
         showToast("Incorrect PIN.");
       }
+    }
+
+    async function editRoomName() {
+      if (!db || !state.roomCode || !state.unlocked) return;
+      const currentName = state.roomData?.meta?.roomName || "";
+      const updated = window.prompt("Enter a room name (leave blank to clear):", currentName);
+      if (updated === null) return;
+
+      await db.ref(`rooms/${state.roomCode}/meta`).update({
+        pin: state.pin,
+        roomName: updated.trim()
+      });
+      showToast("Room name updated.");
     }
 
     async function addQuestionsToRoom(lines, makeFirstActive = true) {
@@ -939,17 +1034,10 @@
       if (!raw) return showToast("Paste some questions or choose a file first.");
 
       let lines = [];
-      if (raw.startsWith("[")) {
-        try {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            lines = parsed.map(item => typeof item === "string" ? item : (item.question || item.text || "")).filter(Boolean);
-          }
-        } catch {
-          return showToast("Invalid JSON array format.");
-        }
-      } else {
-        lines = raw.split(/\r?\n/);
+      try {
+        lines = parseQuestionLines(raw);
+      } catch (err) {
+        return showToast(err.message || "Invalid JSON array format.");
       }
 
       textarea.value = "";
@@ -1090,6 +1178,7 @@
       if (!state.roomData) return;
       const exportObj = {
         roomCode: state.roomCode,
+        roomName: state.roomData.meta?.roomName || "",
         exportedAt: new Date().toISOString(),
         settings: state.roomData.meta?.settings || {},
         results: getOrderedQuestions(state.roomData.questions).map(q => {
@@ -1211,6 +1300,11 @@
             <p class="muted mb-2">Configure your room rules, generate a QR code, and collect live answers from everyone in the room.</p>
             <form onsubmit="createRoom(event)">
               <div class="mb-2">
+                <label for="createRoomName">Room Name (Optional)</label>
+                <input type="text" id="createRoomName" maxlength="80" placeholder="e.g., Friday Night Q&amp;A or Team Retro" />
+              </div>
+
+              <div class="mb-2">
                 <label for="createPin">Host PIN (protects Reveal &amp; Next controls)</label>
                 <input type="password" id="createPin" placeholder="e.g., 1234" minlength="4" required />
               </div>
@@ -1259,9 +1353,24 @@
                 </label>
               </div>
 
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Show Code &amp; QR on Projector</strong>
+                  <span>Toggle whether join info appears in Projector View</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optProjectorQr" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
               <div class="mt-2 mb-2">
-                <label for="initialQuestions">Initial Questions (Optional — one per line, or add live later)</label>
+                <label for="initialQuestions">Questions (Optional — one per line, or paste JSON array)</label>
                 <textarea id="initialQuestions" placeholder="What is your favorite movie?&#10;If you could teleport anywhere right now, where would you go?"></textarea>
+                <div class="row mt-1">
+                  <input type="text" id="deckFileName" placeholder="JSON filename (e.g., trivia-deck)" style="flex:1; min-width:170px; padding:8px 11px; font-size:0.88rem;" />
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCreateJsonDeck()">Download JSON Deck</button>
+                </div>
               </div>
 
               <button type="submit" class="btn btn-accent" style="width:100%;">Create Room &amp; Get QR Code</button>
@@ -1285,11 +1394,12 @@
 
     function renderHostPinPrompt() {
       const app = document.getElementById("app");
+      const roomName = state.roomData?.meta?.roomName || "";
       app.innerHTML = `
         <div class="narrow">
           <div class="card">
             <h2>Host Authentication Required</h2>
-            <p class="muted mb-2">Enter the Host PIN for room <strong>${escapeHtml(state.roomCode)}</strong> to unlock session controls.</p>
+            <p class="muted mb-2">Enter the Host PIN for ${roomName ? `<strong>${escapeHtml(roomName)}</strong> ` : ""}room <strong>${escapeHtml(state.roomCode)}</strong> to unlock session controls.</p>
             <form onsubmit="unlockHostWithPin(event)">
               <div class="mb-2">
                 <label for="unlockPinInput">Host PIN</label>
@@ -1308,7 +1418,9 @@
     function renderHostDashboard() {
       const app = document.getElementById("app");
       const meta = state.roomData.meta || {};
+      const roomName = meta.roomName || "";
       const settings = meta.settings || {};
+      const showProjectorQr = settings.projectorShowQr !== false;
       const questions = getOrderedQuestions(state.roomData.questions);
       const answersRoot = state.roomData.answers || {};
       const presence = state.roomData.presence || {};
@@ -1332,7 +1444,8 @@
           ${state.projectorMode ? "" : `
           <div>
             <div class="card" style="text-align:center;">
-              <h3>Scan to Join</h3>
+              <h3>${roomName ? escapeHtml(roomName) : "Scan to Join"}</h3>
+              ${roomName ? `<div class="muted mb-1" style="font-size:0.85rem;">Room Name • <button type="button" class="btn btn-secondary btn-xs" onclick="editRoomName()">Rename</button></div>` : `<div class="mb-1"><button type="button" class="btn btn-secondary btn-xs" onclick="editRoomName()">+ Add Room Name</button></div>`}
               <div class="room-code-display">${escapeHtml(state.roomCode)}</div>
               <div id="qrcodeContainer" class="qr-box"></div>
               <div class="muted" style="font-size:0.8rem; word-break:break-all;">${escapeHtml(getJoinUrl(state.roomCode))}</div>
@@ -1418,6 +1531,13 @@
                   <span class="slider"></span>
                 </label>
               </div>
+              <div class="toggle-row">
+                <div class="toggle-info"><strong>Projector Code &amp; QR</strong></div>
+                <label class="switch">
+                  <input type="checkbox" ${showProjectorQr ? "checked" : ""} onchange="updateLiveSetting('projectorShowQr', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
             </div>
 
             <div class="card">
@@ -1433,13 +1553,18 @@
           `}
 
           <div>
-            ${state.projectorMode ? `
+            ${state.projectorMode && showProjectorQr ? `
               <div class="projector-header-banner">
                 <div>
+                  ${roomName ? `<div style="font-size:1.15rem; font-weight:700; color:#f8fafc; margin-bottom:2px;">${escapeHtml(roomName)}</div>` : ""}
                   <div class="muted" style="font-size:0.85rem;">JOIN AT <strong>${escapeHtml(getBaseUrl())}</strong> WITH CODE</div>
                   <div class="room-code-display" style="font-size:2.4rem;">${escapeHtml(state.roomCode)}</div>
                 </div>
                 <div id="qrcodeContainer" class="qr-box mini"></div>
+              </div>
+            ` : state.projectorMode && roomName ? `
+              <div class="projector-header-banner">
+                <div style="font-size:1.3rem; font-weight:700; color:#f8fafc;">${escapeHtml(roomName)}</div>
               </div>
             ` : ""}
 
@@ -1515,6 +1640,7 @@
     function renderGuestView() {
       const app = document.getElementById("app");
       const meta = state.roomData.meta || {};
+      const roomName = meta.roomName || "";
       const settings = meta.settings || {};
       const questions = getOrderedQuestions(state.roomData.questions);
 
@@ -1522,8 +1648,8 @@
         app.innerHTML = `
           <div class="narrow">
             <div class="card" style="text-align:center; padding:42px 20px;">
-              <h2>Connected to Room ${escapeHtml(state.roomCode)}</h2>
-              <p class="muted mt-1">Waiting for the host to post the first question...</p>
+              <h2>${roomName ? escapeHtml(roomName) : `Room ${escapeHtml(state.roomCode)}`}</h2>
+              <p class="muted mt-1">Connected to room <strong>${escapeHtml(state.roomCode)}</strong>. Waiting for the host to post the first question...</p>
             </div>
           </div>
         `;
